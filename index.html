@@ -81,13 +81,18 @@
         
         <!-- Left Column: Catalog (2/3 width on desktop) -->
         <section class="w-full lg:w-2/3">
-            <div class="mb-8">
-                <h1 class="text-2xl md:text-3xl font-extrabold text-slate-800 tracking-tight">Katalog Pricelist Terbaru</h1>
-                <p class="text-slate-500 mt-2 text-sm md:text-base">Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.</p>
+            <div class="mb-8 rounded-3xl bg-slate-900 text-white p-7 md:p-10 overflow-hidden relative">
+                <p class="uppercase tracking-[.22em] text-xs font-bold text-red-300 mb-3">Temukan Honda favoritmu</p>
+                <h1 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Katalog Pricelist Terbaru</h1>
+                <p class="text-slate-300 mt-2 text-sm md:text-base">Pilih kendaraan impian Anda dan lihat pilihan warna serta skema cicilannya.</p>
+            </div>
+            <div class="mb-5 flex flex-col sm:flex-row gap-3">
+                <input id="catalogSearch" type="search" placeholder="Cari motor Honda..." class="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-brand">
+                <select id="catalogCategory" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"><option value="Semua">Semua tipe</option><option value="Matic">Matic</option><option value="Sport">Sport</option><option value="Cub">Cub</option><option value="EV">EV</option></select>
             </div>
             
             <!-- Grid Katalog -->
-            <div id="catalogGrid" class="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6">
+            <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 md:gap-6">
                 <!-- Cards injected by JS -->
             </div>
         </section>
@@ -162,7 +167,7 @@
                         </div>
                         
                         <div class="pt-3 border-t border-slate-700 flex flex-col items-start relative z-10">
-                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Angsuran per Bulan</span>
+                            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Angsuran per Bulan (Skema Admin)</span>
                             <span id="resAngsuran" class="text-2xl md:text-3xl font-extrabold text-white text-brand-light">Rp 0</span>
                         </div>
                     </div>
@@ -186,19 +191,29 @@
 
     <!-- Javascript Logic -->
     <script>
-        // 1. Data Dummy Kendaraan (Bisa diganti lewat admin nantinya)
-        const vehicles = [
+        const STORAGE_KEY = 'hondaDealerData';
+        const defaults = {
+            units: [
             { id: 1, name: "Honda BeAT CBS", price: 18430000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+CBS&font=montserrat" },
             { id: 2, name: "Honda BeAT Deluxe", price: 19300000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+Deluxe&font=montserrat" },
             { id: 3, name: "Honda Scoopy Fashion", price: 21975000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Scoopy&font=montserrat" },
             { id: 4, name: "Honda PCX 160 CBS", price: 32670000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=PCX+160&font=montserrat" },
             { id: 5, name: "Honda Vario 125", price: 22550000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Vario+125&font=montserrat" },
             { id: 6, name: "Honda ADV 160", price: 36200000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=ADV+160&font=montserrat" }
-        ];
-
-        const tenors = [11, 17, 23, 29, 35];
-        const BUNGA_BULANAN = 0.016; // Asumsi 1.6% bunga flat per bulan
-        const NOMOR_WA = "6281234567890"; // Ganti dengan nomor Admin
+            ],
+            tenors: [11, 17, 23, 29, 35],
+            minDpPercent: 10,
+            dealerName: 'AutoDealer',
+            whatsapp: '6281234567890',
+            heroTitle: 'Katalog Pricelist Terbaru',
+            heroSubtitle: 'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.'
+        };
+        const loadData = () => { try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; } catch { return defaults; } };
+        let data = loadData();
+        let vehicles = data.units;
+        let tenors = data.tenors;
+        let currentCategory = 'Semua';
+        let selectedVariants = {};
 
         // Elemen DOM
         const elGrid = document.getElementById('catalogGrid');
@@ -235,21 +250,38 @@
 
         // Inisialisasi Tampilan
         const init = () => {
-            // Render Katalog
-            vehicles.forEach((v, idx) => {
-                // Card UI: Clean & Premium
+            document.querySelector('h1').textContent = data.heroTitle || defaults.heroTitle;
+            document.querySelector('h1').nextElementSibling.textContent = data.heroSubtitle || defaults.heroSubtitle;
+            document.querySelector('nav .font-extrabold').textContent = data.dealerName || defaults.dealerName;
+            document.title = `${data.dealerName || defaults.dealerName} | Katalog Motor Honda`;
+            renderCatalog();
+            renderCalculator();
+        };
+
+        const categoryOf = (vehicle) => vehicle.category || (/cub|revo|supra/i.test(vehicle.name) ? 'Cub' : /sport|cbr|crf|cb150|sonic/i.test(vehicle.name) ? 'Sport' : /ev|icon e|cuv e/i.test(vehicle.name) ? 'EV' : 'Matic');
+        const renderCatalog = () => {
+            vehicles = data.units || [];
+            tenors = data.tenors || [];
+            elGrid.innerHTML = '';
+            elSelect.innerHTML = '';
+            const filtered = vehicles.map((v,idx)=>({v,idx})).filter(({v}) => (currentCategory === 'Semua' || categoryOf(v) === currentCategory) && v.name.toLowerCase().includes((document.getElementById('catalogSearch')?.value || '').toLowerCase()));
+            filtered.forEach(({v,idx}) => {
+            const tenor = tenors.includes(35) ? 35 : tenors[tenors.length - 1];
                 const card = document.createElement('div');
-                card.className = "group bg-white border border-gray-200 rounded-2xl overflow-hidden hover:shadow-xl hover:shadow-red-900/5 hover:border-red-200 transition-all duration-300 transform hover:-translate-y-1 flex flex-col";
+                card.className = "group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col";
+                const variants = v.variants || [];
+                const chosen = variants[selectedVariants[v.id] || 0];
+                const image = chosen?.img || v.img;
                 card.innerHTML = `
-                    <div class="relative overflow-hidden bg-gray-50 aspect-[4/3] flex items-center justify-center p-4">
-                        <img src="${v.img}" alt="${v.name}" class="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
+                    <div class="relative overflow-hidden bg-[#f5f5f5] aspect-[1.35/1] flex items-center justify-center p-5">
+                        <span class="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">${categoryOf(v)}</span>
+                        <img src="${image}" alt="${v.name}${chosen ? ' - ' + chosen.name : ''}" class="catalog-photo w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
                     </div>
-                    <div class="p-4 md:p-5 flex flex-col flex-1 border-t border-gray-100">
-                        <h3 class="text-sm md:text-base font-bold text-slate-800 leading-tight mb-1">${v.name}</h3>
-                        <p class="text-xs md:text-sm text-brand font-extrabold mb-4">${formatRp(v.price)}</p>
-                        <button onclick="pilihMotor(${idx})" class="mt-auto w-full bg-white text-brand border-2 border-brand hover:bg-brand hover:text-white transition-colors text-xs font-bold py-2 md:py-2.5 rounded-xl uppercase tracking-wider">
-                            Simulasi
-                        </button>
+                    <div class="p-5 flex flex-col flex-1">
+                        <h3 class="text-lg font-extrabold text-slate-900">${v.name}</h3>
+                        <p class="mt-1 text-xs text-slate-500">Harga OTR mulai</p><p class="text-base text-brand font-extrabold mb-3">${formatRp(v.price)}</p>
+                        <div class="flex gap-2 min-h-7 mb-4">${variants.map((variant,n)=>`<button type="button" aria-label="Warna ${variant.name}" title="${variant.name}" onclick="pilihWarna(${v.id},${n},this)" class="w-6 h-6 rounded-full border-2 ${n===(selectedVariants[v.id]||0)?'border-slate-900':'border-white shadow'}" style="background:${variant.color||'#cc0000'}"></button>`).join('')}</div>
+                        <button onclick="pilihMotor(${idx})" class="mt-auto w-full bg-brand hover:bg-brand-hover text-white text-sm font-bold py-3 rounded-xl transition-colors">Lihat simulasi <i class="fa-solid fa-arrow-right ml-1"></i></button>
                     </div>
                 `;
                 elGrid.appendChild(card);
@@ -260,21 +292,40 @@
                 option.text = v.name;
                 elSelect.appendChild(option);
             });
+            if (!filtered.length) elGrid.innerHTML = '<p class="col-span-full py-12 text-center text-slate-500">Motor tidak ditemukan.</p>';
+            if (!vehicles.length) { elGrid.innerHTML = '<p class="col-span-full py-12 text-center text-slate-500">Katalog belum memiliki unit.</p>'; return; }
+            elSelect.value = String(Math.max(0, vehicles.findIndex(v => v.id === Number(elSelect.dataset.selectedId))));
+        };
 
-            // Render Tenor Buttons
+        const pilihWarna = (id, index, button) => {
+            selectedVariants[id] = index;
+            const unit = vehicles.find(v => v.id === id), img = unit?.variants?.[index]?.img || unit?.img;
+            const card = button.closest('.group');
+            card.querySelector('.catalog-photo').src = img;
+            card.querySelector('.catalog-photo').alt = `${unit.name} - ${unit.variants[index].name}`;
+            card.querySelectorAll('[aria-label^="Warna "]').forEach((b,n) => b.className = `w-6 h-6 rounded-full border-2 ${n===index?'border-slate-900':'border-white shadow'}`);
+        };
+
+        const renderCalculator = () => {
+            elTenorContainer.innerHTML = '';
+            if (!vehicles.length) return;
             tenors.forEach(t => {
-                const btn = document.createElement('button');
-                btn.type = "button";
-                btn.className = "tenor-btn w-full border-2 border-gray-200 text-slate-600 bg-white py-2 md:py-2.5 rounded-xl text-xs font-bold transition-all focus:outline-none hover:border-brand/50 hover:text-brand";
-                btn.innerText = t;
-                btn.onclick = () => setTenor(t, btn);
-                elTenorContainer.appendChild(btn);
+                const btn = document.createElement('button'); btn.type='button';
+                btn.className='tenor-btn w-full border-2 border-gray-200 text-slate-600 bg-white py-2 md:py-2.5 rounded-xl text-xs font-bold transition-all';
+                btn.innerText=t; btn.onclick=()=>setTenor(t,btn); elTenorContainer.appendChild(btn);
             });
+            const preferred = tenors.includes(Number(elTenorInput.value)) ? Number(elTenorInput.value) : tenors[tenors.length-1];
+            setTenor(preferred, [...elTenorContainer.children].find(b=>Number(b.innerText)===preferred));
+            setDefaultDp(0); updateKalkulator();
+        };
 
-            // Set state awal
-            setTenor(35, elTenorContainer.lastChild); // Default 35 bln
-            setDefaultDp(0); // Set DP 10% untuk motor pertama
-            updateKalkulator();
+        const refreshFromStorage = () => {
+            try { data = {...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')}; } catch { data = defaults; }
+            document.querySelector('h1').textContent = data.heroTitle || defaults.heroTitle;
+            document.querySelector('h1').nextElementSibling.textContent = data.heroSubtitle || defaults.heroSubtitle;
+            document.querySelector('nav .font-extrabold').textContent = data.dealerName || defaults.dealerName;
+            document.title = `${data.dealerName || defaults.dealerName} | Katalog Motor Honda`;
+            renderCatalog(); renderCalculator();
         };
 
         // Fungsi klik "Simulasi" dari Katalog
@@ -312,7 +363,7 @@
         // Set DP otomatis 10% saat ganti motor
         const setDefaultDp = (idx) => {
             const otr = vehicles[idx].price;
-            const minDp = Math.ceil((otr * 0.10) / 100000) * 100000; // Pembulatan ke ratusan ribu terdekat
+            const minDp = Math.ceil((otr * Number(data.minDpPercent || 10) / 100) / 100000) * 100000;
             elDp.value = formatRupiahInput(minDp.toString());
         };
 
@@ -325,7 +376,8 @@
 
             elOtr.innerText = formatRp(otr);
             
-            const batasMinDp = otr * 0.10;
+            const batasMinDp = otr * (Number(data.minDpPercent || 10) / 100);
+            document.querySelector('.text-brand.bg-brand-light').textContent = `Min. ${data.minDpPercent || 10}%`;
             minDpDisplay.innerText = formatRp(batasMinDp);
 
             // Validasi DP Minimal 10%
@@ -340,26 +392,18 @@
             // Mencegah minus jika input DP aneh
             if(dp >= otr) dp = otr - 1000000; 
 
-            // Hitungan
+            // Cicilan berasal dari skema yang dimasukkan admin, tanpa perhitungan bunga otomatis.
             const pokokHutang = otr - dp;
-            
-            // Bunga flat = pokok * persentase per bulan * jumlah bulan
-            const totalBunga = pokokHutang * BUNGA_BULANAN * tenor;
-            const totalHutang = pokokHutang + totalBunga;
-            
-            let angsuran = 0;
-            if (pokokHutang > 0 && dp >= batasMinDp) {
-                // Pembulatan cicilan ke atas per ribuan perak
-                angsuran = Math.ceil((totalHutang / tenor) / 1000) * 1000;
-            }
+            const angsuran = Number(data.creditPrices?.[motor.id]?.[tenor] || 0);
+            const valid = pokokHutang > 0 && dp >= batasMinDp && angsuran > 0;
 
             // Update DOM
             resHutang.innerText = formatRp(pokokHutang > 0 ? pokokHutang : 0);
-            resAngsuran.innerText = formatRp(angsuran);
+            resAngsuran.innerText = valid ? formatRp(angsuran) : (angsuran ? 'Periksa DP minimum' : 'Hubungi admin');
 
             // Siapkan text WhatsApp
-            const textWa = `Halo Admin,\n\nSaya tertarik dengan penawaran kredit berikut:\n\n*Kendaraan:* ${motor.name}\n*Harga OTR:* ${formatRp(otr)}\n*Rencana DP:* ${formatRp(dp)}\n*Tenor:* ${tenor} Bulan\n*Estimasi Cicilan:* ${formatRp(angsuran)} / bulan\n\nMohon informasi persyaratannya. Terima kasih.`;
-            const waUrl = `https://wa.me/${NOMOR_WA}?text=${encodeURIComponent(textWa)}`;
+            const textWa = `Halo Admin,\n\nSaya tertarik dengan penawaran kredit berikut:\n\n*Kendaraan:* ${motor.name}\n*Harga OTR:* ${formatRp(otr)}\n*Rencana DP:* ${formatRp(dp)}\n*Tenor:* ${tenor} Bulan\n*Angsuran sesuai skema:* ${angsuran ? formatRp(angsuran) + ' / bulan' : 'Mohon info skema yang tersedia'}\n\nMohon informasi persyaratannya. Terima kasih.`;
+            const waUrl = `https://wa.me/${String(data.whatsapp || defaults.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(textWa)}`;
             
             fabWA.href = waUrl;
             btnKirimWa.onclick = () => window.open(waUrl, '_blank');
@@ -375,6 +419,9 @@
             this.value = formatRupiahInput(this.value);
             updateKalkulator();
         });
+        document.getElementById('catalogSearch').addEventListener('input', renderCatalog);
+        document.getElementById('catalogCategory').addEventListener('change', event => { currentCategory = event.target.value; renderCatalog(); });
+        window.addEventListener('storage', event => { if (event.key === STORAGE_KEY) refreshFromStorage(); });
 
         // Init App
         window.onload = init;
