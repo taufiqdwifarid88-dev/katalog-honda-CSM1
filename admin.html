@@ -4,16 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - Sistem Pricelist</title>
-    
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
+
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+
     <script>
         tailwind.config = {
             theme: {
@@ -29,7 +29,7 @@
             }
         }
     </script>
-    
+
     <style>
         /* Custom scrollbar */
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -48,7 +48,7 @@
         }
         .toast-enter { animation: slideInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
         .toast-exit { animation: fadeOut 0.3s forwards; }
-        
+
         .tab-content { display: none; }
         .tab-content.active { display: block; animation: fadeIn 0.3s; }
         @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -67,31 +67,31 @@
                 <i class="fa-solid fa-gauge-high text-primary"></i> Admin Panel
             </span>
         </div>
-        
+
         <!-- Menu -->
         <nav class="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
             <p class="px-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Utama</p>
-            
-            <a href="#" onclick="switchMenu('dashboard', this)" class="menu-item flex items-center gap-3 px-3 py-2.5 bg-primary text-white rounded-lg transition-colors">
+
+            <a href="#dashboard" data-view="dashboard" onclick="switchMenu('dashboard', this); return false;" class="menu-item flex items-center gap-3 px-3 py-2.5 bg-primary text-white rounded-lg transition-colors">
                 <i class="fa-solid fa-chart-pie w-5 text-center"></i> <span class="font-medium text-sm">Dashboard</span>
             </a>
-            <a href="#" onclick="switchMenu('katalog', this)" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-sidebarHover hover:text-white transition-colors text-slate-400">
+            <a href="#katalog" data-view="katalog" onclick="switchMenu('katalog', this); return false;" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-sidebarHover hover:text-white transition-colors text-slate-400">
                 <i class="fa-solid fa-motorcycle w-5 text-center"></i> <span class="font-medium text-sm">Katalog Unit</span>
             </a>
-            <a href="#" onclick="switchMenu('kredit', this)" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-sidebarHover hover:text-white transition-colors text-slate-400">
+            <a href="#kredit" data-view="kredit" onclick="switchMenu('kredit', this); return false;" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-sidebarHover hover:text-white transition-colors text-slate-400">
                 <i class="fa-solid fa-calculator w-5 text-center"></i> <span class="font-medium text-sm">Skema Kredit</span>
             </a>
-            
+
             <p class="px-2 text-xs font-semibold text-slate-500 uppercase tracking-wider mt-6 mb-2">Sistem</p>
-            
-            <a href="#" onclick="switchMenu('web', this)" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-sidebarHover hover:text-white transition-colors text-slate-400">
+
+            <a href="#web" data-view="web" onclick="switchMenu('web', this); return false;" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-sidebarHover hover:text-white transition-colors text-slate-400">
                 <i class="fa-solid fa-globe w-5 text-center"></i> <span class="font-medium text-sm">Pengaturan Web</span>
             </a>
-            <a href="#" onclick="switchMenu('integrasi', this)" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-sidebarHover hover:text-white transition-colors text-slate-400">
+            <a href="#integrasi" data-view="integrasi" onclick="switchMenu('integrasi', this); return false;" class="menu-item flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-sidebarHover hover:text-white transition-colors text-slate-400">
                 <i class="fa-solid fa-link w-5 text-center"></i> <span class="font-medium text-sm">Integrasi Database</span>
             </a>
         </nav>
-        
+
         <!-- User Profile Footer -->
         <div class="p-4 bg-slate-950 border-t border-slate-800 flex items-center gap-3">
             <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm">A</div>
@@ -104,18 +104,18 @@
 
     <!-- Main Content Area -->
     <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
-        
+
         <!-- Top Navbar -->
         <header class="h-16 bg-white shadow-sm flex items-center justify-between px-4 lg:px-8 z-30 border-b border-slate-200">
             <div class="flex items-center gap-4">
-                <button onclick="toggleSidebar()" class="md:hidden text-slate-500 hover:text-slate-800 focus:outline-none">
+                <button type="button" onclick="toggleSidebar()" aria-label="Buka menu sidebar" class="md:hidden text-slate-500 hover:text-slate-800 focus:outline-none">
                     <i class="fa-solid fa-bars text-xl"></i>
                 </button>
                 <h2 id="pageTitle" class="text-lg font-bold text-slate-800 hidden sm:block">Dashboard Overview</h2>
             </div>
-            
+
             <div class="flex items-center gap-3">
-                <a href="#" class="text-sm font-medium text-primary hover:text-primaryHover bg-sky-50 px-3 py-1.5 rounded-full flex items-center gap-2 transition-colors">
+                <a id="viewWebLink" href="index.html" target="_blank" rel="noopener noreferrer" class="text-sm font-medium text-primary hover:text-primaryHover bg-sky-50 px-3 py-1.5 rounded-full flex items-center gap-2 transition-colors">
                     <i class="fa-solid fa-external-link-alt"></i> <span class="hidden sm:inline">Lihat Web</span>
                 </a>
             </div>
@@ -123,7 +123,7 @@
 
         <!-- Dynamic Content -->
         <main class="flex-1 overflow-x-hidden overflow-y-auto bg-slate-50 p-4 lg:p-8">
-            
+
             <!-- 1. DASHBOARD VIEW -->
             <div id="view-dashboard" class="tab-content active space-y-6">
                 <!-- Stats Grid -->
@@ -133,35 +133,58 @@
                         <div>
                             <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Total Unit</p>
                             <h3 class="text-2xl font-black text-slate-800" id="statTotalUnit">0</h3>
+                            <p class="text-[11px] text-slate-400" id="statVariantSummary">0 varian warna</p>
                         </div>
                     </div>
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4 border-l-4 border-l-red-500">
                         <div class="bg-red-50 text-red-500 p-3 rounded-lg text-xl"><i class="fa-solid fa-percent"></i></div>
                         <div>
                             <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Model Pricelist</p>
-                            <h3 class="text-2xl font-black text-slate-800" id="statCreditModels">64</h3>
+                            <h3 class="text-2xl font-black text-slate-800" id="statCreditModels">0</h3>
+                            <p class="text-[11px] text-slate-400" id="statTenorSummary">Tenor tersedia</p>
                         </div>
                     </div>
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4 border-l-4 border-l-green-500">
-                        <div class="bg-green-50 text-green-500 p-3 rounded-lg text-xl"><i class="fa-brands fa-whatsapp"></i></div>
+                        <div class="bg-green-50 text-green-500 p-3 rounded-lg text-xl"><i class="fa-solid fa-table-list"></i></div>
                         <div>
-                            <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Klik Simulasi</p>
-                            <h3 class="text-2xl font-black text-slate-800">142</h3>
+                            <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Total Skema DP</p>
+                            <h3 class="text-2xl font-black text-slate-800" id="statTotalSchemes">0</h3>
+                            <p class="text-[11px] text-slate-400" id="statSimInteractions">Interaksi lokal: 0</p>
                         </div>
                     </div>
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4 border-l-4 border-l-purple-500">
                         <div class="bg-purple-50 text-purple-500 p-3 rounded-lg text-xl"><i class="fa-solid fa-server"></i></div>
-                        <div>
-                            <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Status API</p>
-                            <h3 class="text-lg font-bold text-green-600">Connected</h3>
+                        <div class="min-w-0">
+                            <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Status Backend</p>
+                            <h3 class="text-lg font-bold text-slate-700 truncate" id="statApiStatus">Lokal Saja</h3>
+                            <p class="text-[11px] text-slate-400 truncate" id="statApiDetail">GAS belum dikonfigurasi</p>
                         </div>
                     </div>
                 </div>
 
-                <!-- Info Box -->
-                <div class="bg-blue-50 border border-blue-200 rounded-xl p-6 text-blue-800">
-                    <h3 class="font-bold mb-2 flex items-center gap-2"><i class="fa-solid fa-circle-info"></i> Selamat Datang</h3>
-                    <p class="text-sm leading-relaxed">Kelola 64 model dan skema kredit dari pricelist. Perubahan tersimpan di browser ini dan halaman katalog pada domain yang sama akan ikut diperbarui.</p>
+                <!-- Checklist / Info Box -->
+                <div class="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+                    <div>
+                        <h3 class="font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-circle-info text-primary"></i> Status Kesiapan Katalog</h3>
+                        <p class="text-sm text-slate-600 mt-1">Kelola model dan skema kredit dari pricelist. Perubahan langsung tersimpan di browser ini dan dapat disinkronkan ke Google Sheets melalui Google Apps Script.</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                        <div class="rounded-lg border border-slate-200 p-3.5 bg-slate-50">
+                            <p class="font-bold text-slate-700 mb-1">Nomor WhatsApp Sales</p>
+                            <p id="dashWaStatus" class="text-slate-600 mb-2">-</p>
+                            <button type="button" onclick="navigateToMenu('web')" class="text-primary font-semibold hover:underline">Atur di Pengaturan Web</button>
+                        </div>
+                        <div class="rounded-lg border border-slate-200 p-3.5 bg-slate-50">
+                            <p class="font-bold text-slate-700 mb-1">Kuota Penyimpanan Lokal</p>
+                            <p id="dashStorageStatus" class="text-slate-600 mb-2">-</p>
+                            <button type="button" onclick="navigateToMenu('katalog')" class="text-primary font-semibold hover:underline">Kelola Katalog Unit</button>
+                        </div>
+                        <div class="rounded-lg border border-slate-200 p-3.5 bg-slate-50">
+                            <p class="font-bold text-slate-700 mb-1">Sinkronisasi Cloud (GAS)</p>
+                            <p id="dashGasStatus" class="text-slate-600 mb-2">-</p>
+                            <button type="button" onclick="navigateToMenu('integrasi')" class="text-primary font-semibold hover:underline">Buka Integrasi Database</button>
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -172,11 +195,28 @@
                         <h3 class="text-lg font-bold text-slate-800">Katalog Pricelist</h3>
                         <p class="text-sm text-slate-500">Kelola daftar kendaraan dan harga OTR yang tampil di website.</p>
                     </div>
-                    <button onclick="openModalUnit()" class="bg-primary hover:bg-primaryHover text-white px-4 py-2.5 rounded-lg font-medium text-sm shadow-sm transition-colors flex items-center gap-2 w-full sm:w-auto justify-center">
+                    <button type="button" onclick="openModalUnit()" class="bg-primary hover:bg-primaryHover text-white px-4 py-2.5 rounded-lg font-medium text-sm shadow-sm transition-colors flex items-center gap-2 w-full sm:w-auto justify-center">
                         <i class="fa-solid fa-plus"></i> Tambah Unit
                     </button>
                 </div>
-                
+
+                <!-- localStorage Quota Guard Banner -->
+                <div id="storageQuotaBanner" class="bg-white rounded-xl border border-slate-200 p-4 space-y-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span class="font-bold text-slate-700 flex items-center gap-2"><i class="fa-solid fa-hard-drive text-slate-500"></i> Penyimpanan Lokal Browser (Kuota ~5 MB)</span>
+                        <span id="storageQuotaText" class="font-semibold text-slate-600">0 KB / 5.120 KB (0%)</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div id="storageQuotaBar" class="h-full bg-primary transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <p id="storageQuotaHint" class="text-[11px] text-slate-500">Upload foto base64 disimpan ke localStorage browser. Gunakan ukuran foto ringan atau URL gambar statis/eksternal agar penyimpanan tidak penuh.</p>
+                </div>
+
+                <!-- Filter Katalog Admin -->
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input id="adminCatalogSearch" type="search" oninput="renderKatalog()" placeholder="Cari unit di daftar admin..." class="flex-1 bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-primary">
+                </div>
+
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse whitespace-nowrap">
@@ -210,7 +250,6 @@
                     <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead id="creditTableHead" class="bg-slate-50 text-slate-600"></thead><tbody id="creditTableBody" class="divide-y divide-slate-100"></tbody></table></div>
                     <div class="p-4 flex flex-wrap justify-end gap-2"><button type="button" onclick="addCreditRow()" class="border border-slate-300 rounded-lg px-4 py-2.5 font-bold text-sm"><i class="fa-solid fa-plus mr-1"></i>Tambah Uang Muka</button><button type="button" onclick="saveCreditPrices()" class="bg-primary hover:bg-primaryHover text-white px-5 py-2.5 rounded-lg font-bold text-sm"><i class="fa-solid fa-save mr-1"></i> Simpan Harga Kredit</button></div>
                 </div>
-
             </div>
 
             <!-- 4. PENGATURAN WEB VIEW -->
@@ -220,35 +259,39 @@
                         <h3 class="text-lg font-bold text-slate-800">Identitas & Copywriting</h3>
                         <p class="text-sm text-slate-500">Teks ini akan langsung berubah di website publik (Front-End).</p>
                     </div>
-                    
+
                     <form onsubmit="saveWebSettings(event)" class="p-5 md:p-6 space-y-6">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div>
-                                <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Nama Dealer / Brand</label>
+                                <label for="webName" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Nama Dealer / Brand</label>
                                 <input type="text" id="webName" value="AutoDealer" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary outline-none text-sm" required>
                             </div>
                             <div>
-                                <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Nomor WhatsApp (CTA)</label>
+                                <div class="flex items-center justify-between mb-1.5 gap-2">
+                                    <label for="webWa" class="block text-xs font-bold text-slate-600 uppercase tracking-wider">Nomor WhatsApp (CTA)</label>
+                                    <span id="waDefaultBadge" class="hidden text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">Masih default demo</span>
+                                </div>
                                 <div class="flex">
                                     <span class="inline-flex items-center px-3 text-sm text-slate-500 bg-slate-100 border border-r-0 border-slate-300 rounded-l-lg font-medium">+62</span>
                                     <input type="text" id="webWa" value="81234567890" placeholder="812..." class="flex-1 w-full p-2.5 border border-slate-300 rounded-r-lg focus:border-primary focus:ring-1 focus:ring-primary outline-none text-sm" required>
                                 </div>
+                                <p class="text-[11px] text-slate-400 mt-1">Masukkan nomor tanpa awalan 0 atau +62 (contoh: 81234567890).</p>
                             </div>
                         </div>
 
                         <hr class="border-slate-100">
-                        
+
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Hero Title (Judul Katalog)</label>
+                            <label for="webHeroTitle" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Hero Title (Judul Katalog)</label>
                             <input type="text" id="webHeroTitle" value="Katalog Pricelist Terbaru" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm font-bold" required>
                         </div>
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Hero Subtitle</label>
+                            <label for="webHeroSub" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Hero Subtitle</label>
                             <textarea id="webHeroSub" rows="2" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm resize-none" required>Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.</textarea>
                         </div>
-                        
+
                         <div class="flex justify-end pt-2">
-                            <button type="submit" class="bg-primary hover:bg-primaryHover text-white px-6 py-2.5 rounded-lg font-medium text-sm shadow-sm transition-colors flex items-center gap-2">
+                            <button type="submit" id="btnSaveWeb" class="bg-primary hover:bg-primaryHover text-white px-6 py-2.5 rounded-lg font-medium text-sm shadow-sm transition-colors flex items-center gap-2">
                                 <i class="fa-solid fa-save"></i> Terapkan Perubahan
                             </button>
                         </div>
@@ -258,27 +301,63 @@
 
             <!-- 5. INTEGRASI DATABASE VIEW -->
             <div id="view-integrasi" class="tab-content space-y-6">
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 md:p-6">
-                    <div class="flex items-center gap-3 mb-4">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 md:p-6 space-y-5">
+                    <div class="flex items-center gap-3">
                         <div class="w-10 h-10 rounded-lg bg-green-100 text-green-600 flex items-center justify-center text-xl">
                             <i class="fa-solid fa-database"></i>
                         </div>
                         <div>
                             <h3 class="text-base font-bold text-slate-800">Koneksi Google Apps Script</h3>
-                            <p class="text-xs text-slate-500">Hubungkan admin panel ini dengan Spreadsheet Anda.</p>
+                            <p class="text-xs text-slate-500">Hubungkan admin panel ini dengan Google Sheets Anda agar katalog &amp; harga sinkron ke semua perangkat.</p>
                         </div>
                     </div>
-                    
+
+                    <div id="gasStatusBox" class="rounded-lg border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700 flex items-center justify-between gap-3">
+                        <span id="gasStatusText">Belum ada endpoint Google Apps Script yang disimpan.</span>
+                        <span id="gasStatusBadge" class="px-2.5 py-1 rounded-full font-bold bg-slate-200 text-slate-700 whitespace-nowrap">Lokal Saja</span>
+                    </div>
+
                     <form onsubmit="saveApiSettings(event)" class="space-y-4">
                         <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">URL Web App (Endpoint)</label>
+                            <label for="apiEndpoint" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">URL Web App (Endpoint)</label>
                             <input type="url" id="apiEndpoint" placeholder="https://script.google.com/macros/s/.../exec" class="w-full p-3 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm font-mono bg-slate-50">
+                            <p class="text-[11px] text-slate-400 mt-1">Biarkan kosong jika hanya memakai mode lokal/offline. Setelah deploy Apps Script, tempel URL Web App <code>/exec</code> di sini.</p>
                         </div>
-                        <div class="flex gap-3 pt-2">
-                            <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-5 py-2.5 rounded-lg font-medium text-sm transition-colors">Simpan Endpoint</button>
-                            <button type="button" onclick="testConnection()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-5 py-2.5 rounded-lg font-medium text-sm transition-colors">Test Koneksi</button>
+                        <div>
+                            <label for="apiToken" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Token / PIN Admin (Opsional untuk proteksi tulis)</label>
+                            <div class="flex gap-2">
+                                <input type="password" id="apiToken" autocomplete="off" placeholder="Kosongkan jika Apps Script tidak memakai ADMIN_TOKEN" class="flex-1 p-3 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm font-mono bg-slate-50">
+                                <button type="button" id="toggleTokenBtn" onclick="toggleTokenVisibility()" class="px-3.5 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-100 text-sm" aria-label="Tampilkan atau sembunyikan token">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2.5 pt-2">
+                            <button type="submit" id="btnSaveApi" class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-lg font-medium text-sm transition-colors">
+                                <i class="fa-solid fa-save mr-1"></i> Simpan Endpoint
+                            </button>
+                            <button type="button" id="btnTestConnection" onclick="testConnection()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-lg font-medium text-sm transition-colors">
+                                <i class="fa-solid fa-plug mr-1"></i> Test Koneksi
+                            </button>
+                            <button type="button" id="btnPullGas" onclick="pullFromGas()" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 px-4 py-2.5 rounded-lg font-medium text-sm transition-colors">
+                                <i class="fa-solid fa-cloud-arrow-down mr-1"></i> Tarik Data dari GAS
+                            </button>
+                            <button type="button" id="btnPushGas" onclick="pushToGas()" class="bg-primary hover:bg-primaryHover text-white px-4 py-2.5 rounded-lg font-medium text-sm transition-colors">
+                                <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Publish ke GAS
+                            </button>
                         </div>
                     </form>
+
+                    <div class="border-t border-slate-100 pt-4 text-xs text-slate-600 space-y-1.5">
+                        <p class="font-bold text-slate-700">Ringkasan Setup Google Apps Script:</p>
+                        <ol class="list-decimal list-inside space-y-1">
+                            <li>Buat Google Spreadsheet baru, lalu buka <strong>Extensions &rarr; Apps Script</strong>.</li>
+                            <li>Salin isi file <code>apps-script/Code.gs</code> ke editor Apps Script.</li>
+                            <li>(Opsional) Atur Script Property <code>ADMIN_TOKEN</code> agar hanya admin bertoken yang dapat menyimpan data.</li>
+                            <li>Deploy sebagai <strong>Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>), lalu tempel URL <code>/exec</code> di atas.</li>
+                            <li>Untuk pengunjung lintas perangkat, tempel juga URL <code>/exec</code> ke file <code>config.js</code> atau bagikan link <code>index.html?gas=URL_EXEC</code>.</li>
+                        </ol>
+                    </div>
                 </div>
             </div>
 
@@ -289,27 +368,33 @@
 
     <!-- Modal Form Unit -->
     <div id="modalUnit" class="fixed inset-0 z-[60] bg-slate-900/50 hidden flex justify-center items-center backdrop-blur-sm p-4 transition-opacity">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col">
             <div class="p-5 border-b border-slate-200 flex justify-between items-center bg-slate-50">
                 <h3 class="font-bold text-base text-slate-800" id="modalUnitTitle">Tambah Unit</h3>
-                <button onclick="closeModal('modalUnit')" class="text-slate-400 hover:text-red-500 transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+                <button type="button" onclick="closeModal('modalUnit')" aria-label="Tutup modal" class="text-slate-400 hover:text-red-500 transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
             </div>
             <div class="p-5 overflow-y-auto">
                 <form id="formUnit" onsubmit="saveUnit(event)" class="space-y-4">
                     <input type="hidden" id="unitId">
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Nama Motor</label>
+                        <label for="unitName" class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Nama Motor</label>
                         <input type="text" id="unitName" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm" placeholder="Cth: Honda BeAT CBS" required>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Harga OTR (Rp)</label>
-                        <input type="number" id="unitPrice" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm" placeholder="18430000" required>
+                        <label for="unitPrice" class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Harga OTR (Rp)</label>
+                        <input type="number" id="unitPrice" min="0" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm" placeholder="18430000" required>
                     </div>
-                    <div><label class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Kategori</label><select id="unitCategory" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm"><option>Matic</option><option>Sport</option><option>Cub</option><option>EV</option></select></div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Foto Unit</label>
-                        <input type="file" id="unitImage" accept="image/*" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:font-semibold" required>
-                        <p class="text-xs text-slate-500 mt-1">Pilih foto dari perangkat. Gambar akan diperkecil otomatis agar penyimpanan lebih ringan.</p>
+                        <label for="unitCategory" class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Kategori</label>
+                        <select id="unitCategory" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm"><option>Matic</option><option>Sport</option><option>Cub</option><option>EV</option></select>
+                    </div>
+                    <div>
+                        <label for="unitImage" class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Foto Unit (Upload)</label>
+                        <input type="file" id="unitImage" accept="image/*" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:font-semibold">
+                        <label for="unitImageUrl" class="block text-[11px] font-semibold text-slate-500 mt-2 mb-1">Atau gunakan URL / path gambar statis (lebih hemat kuota)</label>
+                        <input type="text" id="unitImageUrl" placeholder="https://... atau assets/images/beat.jpg" class="w-full p-2 border border-slate-300 rounded-lg text-xs outline-none focus:border-primary">
+                        <p class="text-xs text-slate-500 mt-1">Foto upload otomatis dikompres agar muat di localStorage (&lt;5 MB) &amp; sel Google Sheets (&lt;50 ribu karakter).</p>
+                        <p id="modalStorageWarning" class="hidden mt-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5"></p>
                         <img id="unitImagePreview" alt="Pratinjau foto unit" class="hidden mt-3 w-full h-40 object-contain rounded-lg border border-slate-200 bg-slate-50 p-2">
                     </div>
                     <div class="border-t border-slate-100 pt-4">
@@ -326,60 +411,266 @@
         </div>
     </div>
 
-    <!-- Toast Notification Container (Bottom Center for SaaS look) -->
+    <!-- Toast Notification Container -->
     <div id="toastContainer" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-[70] flex flex-col gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
+    <script src="config.js"></script>
     <script src="credit-seed.js"></script>
     <!-- ================= JAVASCRIPT LOGIC ================= -->
     <script>
         const STORAGE_KEY = 'hondaDealerData';
+        const ENDPOINT_KEY = 'hondaDealerEndpoint';
+        const TOKEN_KEY = 'hondaDealerApiToken';
+        const METRICS_KEY = 'hondaDealerMetrics';
+        const DEFAULT_WHATSAPP = '6281234567890';
+        const LOCAL_STORAGE_SOFT_LIMIT = 5 * 1024 * 1024; // ~5 MB browser quota
+
         const legacyUnits = [
-            {id:1,name:'Honda BeAT CBS'},{id:2,name:'Honda BeAT Deluxe'},{id:3,name:'Honda Scoopy Fashion'},
-            {id:4,name:'Honda PCX 160 CBS'},{id:5,name:'Honda Vario 125'},{id:6,name:'Honda ADV 160'}
+            { id: 1, name: 'Honda BeAT CBS' }, { id: 2, name: 'Honda BeAT Deluxe' }, { id: 3, name: 'Honda Scoopy Fashion' },
+            { id: 4, name: 'Honda PCX 160 CBS' }, { id: 5, name: 'Honda Vario 125' }, { id: 6, name: 'Honda ADV 160' }
         ];
         const workbookUnits = window.HONDA_CREDIT_SEED || legacyUnits;
-        const defaultTenors = [...new Set(workbookUnits.flatMap(u=>(u.downPayments||[]).flatMap(r=>Object.keys(r.payments||{}).map(Number))))].sort((a,b)=>a-b);
+        const defaultTenors = [...new Set(workbookUnits.flatMap(u => (u.downPayments || []).flatMap(r => Object.keys(r.payments || {}).map(Number))))].sort((a, b) => a - b);
         const defaultData = {
-          units: workbookUnits, tenors: defaultTenors,
-          seedVersion: 1, dealerName:'AutoDealer', whatsapp:'6281234567890', heroTitle:'Katalog Pricelist Terbaru',
-          heroSubtitle:'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.'
+            units: workbookUnits,
+            tenors: defaultTenors,
+            seedVersion: 1,
+            dealerName: 'AutoDealer',
+            whatsapp: DEFAULT_WHATSAPP,
+            heroTitle: 'Katalog Pricelist Terbaru',
+            heroSubtitle: 'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.'
         };
+
+        const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+
+        const sanitizeImageUrl = (url) => {
+            const raw = String(url || '').trim();
+            if (!raw) return 'https://placehold.co/600x420/f5f5f5/cc0000?text=Honda';
+            if (/^(https?:\/\/|data:image\/|assets\/|\.\/|\.\.\/)/i.test(raw)) return raw;
+            return 'https://placehold.co/600x420/f5f5f5/cc0000?text=Honda';
+        };
+
+        const normalizeWhatsapp = (value) => {
+            const digits = String(value || '').replace(/\D/g, '');
+            if (!digits) return DEFAULT_WHATSAPP;
+            if (digits.startsWith('62')) return digits;
+            return '62' + digits.replace(/^0+/, '');
+        };
+
+        const isValidHttpUrl = (value) => {
+            if (!value) return false;
+            try {
+                const parsed = new URL(String(value).trim());
+                return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+            } catch {
+                return false;
+            }
+        };
+
+        const getConfiguredEndpoint = () => {
+            const localUrl = (localStorage.getItem(ENDPOINT_KEY) || '').trim();
+            if (isValidHttpUrl(localUrl)) return localUrl;
+            const sharedUrl = (window.HONDA_DEALER_CONFIG?.gasEndpoint || '').trim();
+            if (isValidHttpUrl(sharedUrl)) return sharedUrl;
+            return '';
+        };
+
+        const getConfiguredToken = () => (localStorage.getItem(TOKEN_KEY) || '').trim();
+
         const loadData = () => {
             try {
-                const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null'); if(!saved) return defaultData;
-                if(saved.seedVersion) return {...defaultData,...saved};
-                const legacy=saved.units||[];
-                const migrated=workbookUnits.map(seed=>{
-                    const key=seed.name.toLowerCase();
-                    const old=legacy.find(u=>key.includes('beat')&&/beat/i.test(u.name)&&(/deluxe/i.test(key)===/deluxe/i.test(u.name))||key.includes('scoopy')&&/scoopy/i.test(u.name)||key.includes('pcx')&&/pcx/i.test(u.name)||key.includes('vario 125')&&/vario 125/i.test(u.name)||key.includes('adv 160')&&/adv 160/i.test(u.name));
-                    return old?{...seed,img:old.img||seed.img,variants:old.variants||seed.variants}:seed;
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                if (!saved) return defaultData;
+                if (saved.seedVersion) return { ...defaultData, ...saved };
+                const legacy = saved.units || [];
+                const migrated = workbookUnits.map(seed => {
+                    const key = seed.name.toLowerCase();
+                    const old = legacy.find(u => key.includes('beat') && /beat/i.test(u.name) && (/deluxe/i.test(key) === /deluxe/i.test(u.name))
+                        || key.includes('scoopy') && /scoopy/i.test(u.name)
+                        || key.includes('pcx') && /pcx/i.test(u.name)
+                        || key.includes('vario 125') && /vario 125/i.test(u.name)
+                        || key.includes('adv 160') && /adv 160/i.test(u.name));
+                    return old ? { ...seed, img: old.img || seed.img, variants: old.variants || seed.variants } : seed;
                 });
-                const custom=legacy.filter(u=>!/beat|scoopy|pcx|vario 125|adv 160/i.test(u.name));
-                return {...defaultData,...saved,seedVersion:1,units:[...migrated,...custom],tenors:defaultTenors};
-            } catch { return defaultData; }
+                const custom = legacy.filter(u => !/beat|scoopy|pcx|vario 125|adv 160/i.test(u.name));
+                return { ...defaultData, ...saved, seedVersion: 1, units: [...migrated, ...custom], tenors: defaultTenors };
+            } catch {
+                return defaultData;
+            }
         };
+
         let data = loadData();
         let units = data.units;
         let tenorList = data.tenors;
-        const persist = () => { data = {...data, seedVersion:1, units, tenors: tenorList}; localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); };
-        
-        const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
+        let gasState = {
+            status: getConfiguredEndpoint() ? 'configured' : 'local',
+            detail: getConfiguredEndpoint() ? 'Endpoint tersimpan (belum diuji)' : 'GAS belum dikonfigurasi',
+            lastSyncAt: null
+        };
+
+        const estimateStorageUsage = (candidatePayload) => {
+            let totalChars = 0;
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const k = localStorage.key(i);
+                    if (k === STORAGE_KEY && candidatePayload !== undefined) continue;
+                    totalChars += (k?.length || 0) + (localStorage.getItem(k)?.length || 0);
+                }
+                const currentPayload = candidatePayload !== undefined
+                    ? candidatePayload
+                    : (localStorage.getItem(STORAGE_KEY) || JSON.stringify({ ...data, seedVersion: 1, units, tenors: tenorList }));
+                totalChars += STORAGE_KEY.length + currentPayload.length;
+            } catch {
+                totalChars = JSON.stringify({ ...data, units }).length;
+            }
+            const usedBytes = totalChars * 2; // UTF-16 estimate in browser localStorage (~5MB = ~2.5M-5M chars)
+            const usedKb = Math.round(totalChars / 1024);
+            const limitKb = Math.round(LOCAL_STORAGE_SOFT_LIMIT / 1024);
+            const percent = Math.min(100, Math.round((totalChars / LOCAL_STORAGE_SOFT_LIMIT) * 100));
+            return { totalChars, usedBytes, usedKb, limitKb, percent };
+        };
+
+        const persist = (nextUnits = units, nextData = data, nextTenors = tenorList) => {
+            const snapshot = {
+                units: [...units],
+                data: { ...data },
+                tenorList: [...tenorList]
+            };
+            const payload = { ...nextData, seedVersion: 1, units: nextUnits, tenors: nextTenors };
+            const serialized = JSON.stringify(payload);
+            const stats = estimateStorageUsage(serialized);
+            if (stats.totalChars > LOCAL_STORAGE_SOFT_LIMIT * 0.96) {
+                throw new Error(`Ukuran data (${stats.usedKb.toLocaleString('id-ID')} KB) hampir melebihi batas localStorage ~5 MB. Kurangi foto base64 atau gunakan URL gambar statis.`);
+            }
+            try {
+                localStorage.setItem(STORAGE_KEY, serialized);
+                data = payload;
+                units = nextUnits;
+                tenorList = nextTenors;
+                updateStorageIndicators();
+                updateDashboardStats();
+            } catch (err) {
+                units = snapshot.units;
+                data = snapshot.data;
+                tenorList = snapshot.tenorList;
+                if (err && (err.name === 'QuotaExceededError' || err.code === 22 || err.code === 1014)) {
+                    throw new Error('Penyimpanan lokal browser penuh (kuota ~5 MB terlampaui). Kurangi ukuran/jumlah foto base64 atau gunakan URL gambar eksternal.');
+                }
+                throw err;
+            }
+        };
+
+        const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(num) || 0);
+
+        const updateStorageIndicators = () => {
+            const stats = estimateStorageUsage();
+            const textEl = document.getElementById('storageQuotaText');
+            const barEl = document.getElementById('storageQuotaBar');
+            const hintEl = document.getElementById('storageQuotaHint');
+            const dashStorageEl = document.getElementById('dashStorageStatus');
+            const label = `${stats.usedKb.toLocaleString('id-ID')} KB / ${stats.limitKb.toLocaleString('id-ID')} KB (${stats.percent}%)`;
+
+            if (textEl) textEl.textContent = label;
+            if (dashStorageEl) dashStorageEl.textContent = label;
+            if (barEl) {
+                barEl.style.width = `${stats.percent}%`;
+                barEl.className = `h-full transition-all duration-300 ${stats.percent >= 90 ? 'bg-red-500' : stats.percent >= 70 ? 'bg-amber-500' : 'bg-primary'}`;
+            }
+            if (hintEl) {
+                if (stats.percent >= 90) {
+                    hintEl.textContent = 'Peringatan: Penyimpanan lokal hampir penuh! Foto base64 baru berisiko gagal disimpan. Gunakan URL foto statis (assets/...) atau hapus foto besar.';
+                    hintEl.className = 'text-[11px] font-semibold text-red-600';
+                } else if (stats.percent >= 70) {
+                    hintEl.textContent = 'Perhatian: Penyimpanan lokal di atas 70%. Sebaiknya gunakan URL gambar statis/eksternal untuk foto unit berikutnya.';
+                    hintEl.className = 'text-[11px] font-semibold text-amber-700';
+                } else {
+                    hintEl.textContent = 'Upload foto base64 disimpan ke localStorage browser. Gunakan ukuran foto ringan atau URL gambar statis/eksternal agar penyimpanan tetap lega.';
+                    hintEl.className = 'text-[11px] text-slate-500';
+                }
+            }
+        };
+
+        const updateGasStatusIndicators = () => {
+            const endpoint = getConfiguredEndpoint();
+            if (!endpoint && gasState.status !== 'local') {
+                gasState = { status: 'local', detail: 'GAS belum dikonfigurasi', lastSyncAt: null };
+            }
+
+            const statApi = document.getElementById('statApiStatus');
+            const statDetail = document.getElementById('statApiDetail');
+            const dashGas = document.getElementById('dashGasStatus');
+            const gasText = document.getElementById('gasStatusText');
+            const gasBadge = document.getElementById('gasStatusBadge');
+
+            const styles = {
+                local: { label: 'Lokal Saja', apiCls: 'text-slate-700', badgeCls: 'bg-slate-200 text-slate-700' },
+                configured: { label: 'GAS Siap', apiCls: 'text-sky-600', badgeCls: 'bg-sky-100 text-sky-700' },
+                connected: { label: 'GAS Terhubung', apiCls: 'text-green-600', badgeCls: 'bg-green-100 text-green-700' },
+                error: { label: 'GAS Gagal', apiCls: 'text-red-600', badgeCls: 'bg-red-100 text-red-700' }
+            };
+            const current = styles[gasState.status] || styles.local;
+
+            if (statApi) {
+                statApi.textContent = current.label;
+                statApi.className = `text-lg font-bold truncate ${current.apiCls}`;
+            }
+            if (statDetail) statDetail.textContent = gasState.detail;
+            if (dashGas) dashGas.textContent = `${current.label} — ${gasState.detail}`;
+            if (gasText) gasText.textContent = endpoint ? `${gasState.detail} (${endpoint})` : 'Belum ada endpoint Google Apps Script yang disimpan. Semua perubahan tersimpan di browser ini.';
+            if (gasBadge) {
+                gasBadge.textContent = current.label;
+                gasBadge.className = `px-2.5 py-1 rounded-full font-bold whitespace-nowrap ${current.badgeCls}`;
+            }
+        };
+
+        const updateDashboardStats = () => {
+            const totalUnits = units.length;
+            const creditModels = units.filter(u => u.downPayments?.length).length;
+            const totalSchemes = units.reduce((sum, u) => sum + (u.downPayments?.length || 0), 0);
+            const totalVariants = units.reduce((sum, u) => sum + (u.variants?.length || 0), 0);
+            let metrics = {};
+            try { metrics = JSON.parse(localStorage.getItem(METRICS_KEY) || '{}'); } catch { metrics = {}; }
+            const waClicks = Number(metrics.waClicks) || 0;
+            const copyClicks = Number(metrics.copyClicks) || 0;
+
+            document.getElementById('statTotalUnit').textContent = String(totalUnits);
+            document.getElementById('statVariantSummary').textContent = `${totalVariants} varian warna`;
+            document.getElementById('statCreditModels').textContent = String(creditModels);
+            document.getElementById('statTenorSummary').textContent = tenorList.length ? `Tenor: ${tenorList.join(', ')} bln` : 'Belum ada tenor';
+            document.getElementById('statTotalSchemes').textContent = totalSchemes.toLocaleString('id-ID');
+            document.getElementById('statSimInteractions').textContent = `WA: ${waClicks} | Salin: ${copyClicks} (lokal)`;
+
+            const wa = normalizeWhatsapp(data.whatsapp || DEFAULT_WHATSAPP);
+            const isDefaultWa = wa === DEFAULT_WHATSAPP;
+            const dashWaEl = document.getElementById('dashWaStatus');
+            const waBadge = document.getElementById('waDefaultBadge');
+            if (dashWaEl) {
+                dashWaEl.textContent = isDefaultWa
+                    ? `+${wa} (Masih default demo — harap ganti)`
+                    : `+${wa} (Aktif)`;
+                dashWaEl.className = isDefaultWa ? 'text-amber-700 font-semibold mb-2' : 'text-emerald-700 font-semibold mb-2';
+            }
+            if (waBadge) waBadge.classList.toggle('hidden', !isDefaultWa);
+
+            updateGasStatusIndicators();
+        };
 
         // --- NAVIGATION ---
         const switchMenu = (viewId, element) => {
-            // Styling Sidebar Menu
             document.querySelectorAll('.menu-item').forEach(el => {
                 el.classList.remove('bg-primary', 'text-white');
                 el.classList.add('hover:bg-sidebarHover', 'hover:text-white', 'text-slate-400');
             });
-            element.classList.remove('hover:bg-sidebarHover', 'hover:text-white', 'text-slate-400');
-            element.classList.add('bg-primary', 'text-white');
+            if (element) {
+                element.classList.remove('hover:bg-sidebarHover', 'hover:text-white', 'text-slate-400');
+                element.classList.add('bg-primary', 'text-white');
+            }
 
-            // Toggle Content
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.getElementById(`view-${viewId}`).classList.add('active');
 
-            // Update Title
             const titles = {
                 'dashboard': 'Dashboard Overview',
                 'katalog': 'Manajemen Katalog',
@@ -387,9 +678,16 @@
                 'web': 'Copywriting & Identitas',
                 'integrasi': 'Koneksi Database'
             };
-            document.getElementById('pageTitle').innerText = titles[viewId];
+            document.getElementById('pageTitle').innerText = titles[viewId] || 'Admin Panel';
 
-            if(window.innerWidth < 768) toggleSidebar();
+            if (window.innerWidth < 768 && !document.getElementById('sidebar').classList.contains('-translate-x-full')) {
+                toggleSidebar();
+            }
+        };
+
+        const navigateToMenu = (viewId) => {
+            const link = document.querySelector(`.menu-item[data-view="${viewId}"]`);
+            switchMenu(viewId, link);
         };
 
         const toggleSidebar = () => {
@@ -403,103 +701,129 @@
         const showToast = (message, type = 'success') => {
             const container = document.getElementById('toastContainer');
             const toast = document.createElement('div');
-            
-            const colorClass = type === 'success' ? 'bg-slate-800 text-white' : 'bg-red-500 text-white';
-            const icon = type === 'success' ? 'fa-check-circle text-green-400' : 'fa-exclamation-circle text-white';
+
+            const colorClass = type === 'success'
+                ? 'bg-slate-800 text-white'
+                : type === 'warning'
+                    ? 'bg-amber-600 text-white'
+                    : 'bg-red-600 text-white';
+            const icon = type === 'success'
+                ? 'fa-check-circle text-green-400'
+                : type === 'warning'
+                    ? 'fa-triangle-exclamation text-white'
+                    : 'fa-exclamation-circle text-white';
 
             toast.className = `${colorClass} px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 toast-enter pointer-events-auto border border-white/10`;
-            toast.innerHTML = `<i class="fa-solid ${icon} text-lg"></i> <p class="text-sm font-medium tracking-wide">${message}</p>`;
-            
+            toast.innerHTML = `<i class="fa-solid ${icon} text-lg"></i> <p class="text-sm font-medium tracking-wide">${escapeHtml(message)}</p>`;
+
             container.appendChild(toast);
 
             setTimeout(() => {
                 toast.classList.replace('toast-enter', 'toast-exit');
                 setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        };
-
-        // --- MOCK API LOADING STATE ---
-        // Creates a realistic delay feeling when saving data
-        const withLoading = (btnId, originalText, callback) => {
-            const btn = document.getElementById(btnId);
-            if(btn) {
-                btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Menyimpan...`;
-                btn.disabled = true;
-                btn.classList.add('opacity-75');
-            }
-            setTimeout(() => {
-                callback();
-                if(btn) {
-                    btn.innerHTML = originalText;
-                    btn.disabled = false;
-                    btn.classList.remove('opacity-75');
-                }
-            }, 600); // Simulate network delay
+            }, 3400);
         };
 
         // --- KATALOG LOGIC ---
         const renderKatalog = () => {
             const tbody = document.getElementById('tableKatalog');
+            const query = (document.getElementById('adminCatalogSearch')?.value || '').trim().toLowerCase();
             tbody.innerHTML = '';
-            
-            units.forEach(u => {
-                const tr = document.createElement('tr');
-                tr.className = "hover:bg-slate-50 transition-colors";
-                tr.innerHTML = `
-                    <td class="p-3 w-20">
-                        <img src="${u.img}" class="w-16 h-12 object-contain bg-white rounded border border-slate-200 p-1">
-                    </td>
-                    <td class="p-3 font-semibold text-slate-800">${u.name}<div class="text-xs text-slate-500 font-normal">${(u.variants || []).length} varian warna</div></td>
-                    <td class="p-3 font-bold text-primary">${formatRp(u.price)}</td>
-                    <td class="p-3 text-center">
-                        <button onclick="editUnit(${u.id})" class="text-slate-400 hover:text-primary mr-3 transition-colors"><i class="fa-solid fa-pen-to-square"></i></button>
-                        <button onclick="deleteUnit(${u.id})" class="text-slate-400 hover:text-red-500 transition-colors"><i class="fa-solid fa-trash-can"></i></button>
-                    </td>
-                `;
-                tbody.appendChild(tr);
-            });
-            document.getElementById('statTotalUnit').innerText = units.length;
+
+            const filteredUnits = units.filter(u => !query || u.name.toLowerCase().includes(query));
+            if (!filteredUnits.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-slate-500">Unit tidak ditemukan.</td></tr>';
+            } else {
+                filteredUnits.forEach(u => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50 transition-colors';
+                    const safeName = escapeHtml(u.name);
+                    const safeImg = escapeHtml(sanitizeImageUrl(u.img));
+                    const safeCategory = escapeHtml(u.category || 'Matic');
+                    tr.innerHTML = `
+                        <td class="p-3 w-20">
+                            <img src="${safeImg}" alt="${safeName}" class="w-16 h-12 object-contain bg-white rounded border border-slate-200 p-1">
+                        </td>
+                        <td class="p-3 font-semibold text-slate-800">${safeName}<div class="text-xs text-slate-500 font-normal">${safeCategory} &middot; ${(u.variants || []).length} varian warna</div></td>
+                        <td class="p-3 font-bold text-primary">${formatRp(u.price)}</td>
+                        <td class="p-3 text-center">
+                            <button type="button" onclick="editUnit(${Number(u.id)})" aria-label="Edit ${safeName}" class="text-slate-400 hover:text-primary mr-3 transition-colors"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button type="button" onclick="deleteUnit(${Number(u.id)})" aria-label="Hapus ${safeName}" class="text-slate-400 hover:text-red-500 transition-colors"><i class="fa-solid fa-trash-can"></i></button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+            updateDashboardStats();
+        };
+
+        const showModalQuotaCheck = (extraChars = 0) => {
+            const warnEl = document.getElementById('modalStorageWarning');
+            if (!warnEl) return;
+            const current = estimateStorageUsage();
+            const projectedPercent = Math.round(((current.totalChars + extraChars) / LOCAL_STORAGE_SOFT_LIMIT) * 100);
+            if (extraChars > 42000) {
+                warnEl.textContent = `Foto base64 ini berukuran ~${Math.round(extraChars / 1024)} KB. Untuk sel Google Sheets (maks 50 ribu karakter) dan kuota localStorage, disarankan ukuran di bawah 40 KB atau pakai URL statis.`;
+                warnEl.classList.remove('hidden');
+            } else if (projectedPercent >= 80) {
+                warnEl.textContent = `Peringatan kuota: perkiraan pemakaian localStorage akan mencapai ${projectedPercent}% dari batas ~5 MB.`;
+                warnEl.classList.remove('hidden');
+            } else {
+                warnEl.classList.add('hidden');
+            }
         };
 
         const openModalUnit = () => {
             document.getElementById('formUnit').reset();
             document.getElementById('unitId').value = '';
-            document.getElementById('unitImage').required = true;
+            document.getElementById('unitImageUrl').value = '';
             document.getElementById('unitImagePreview').classList.add('hidden');
             document.getElementById('unitImagePreview').removeAttribute('src');
             document.getElementById('unitVariants').innerHTML = '';
             document.getElementById('modalUnitTitle').innerText = 'Tambah Unit Baru';
+            showModalQuotaCheck(0);
             document.getElementById('modalUnit').classList.remove('hidden');
         };
 
         const editUnit = (id) => {
             const unit = units.find(u => u.id === id);
-            if(unit) {
-                document.getElementById('unitId').value = unit.id;
-                document.getElementById('unitName').value = unit.name;
-                document.getElementById('unitPrice').value = unit.price;
-                document.getElementById('unitCategory').value = unit.category || 'Matic';
-                const imageInput = document.getElementById('unitImage');
-                imageInput.value = '';
-                imageInput.required = false;
-                const preview = document.getElementById('unitImagePreview');
-                preview.src = unit.img;
-                preview.classList.remove('hidden');
-                document.getElementById('unitVariants').innerHTML = '';
-                (unit.variants || []).forEach(variant => addVariantRow(variant));
-                
-                document.getElementById('modalUnitTitle').innerText = 'Edit Unit';
-                document.getElementById('modalUnit').classList.remove('hidden');
-            }
+            if (!unit) return;
+            document.getElementById('unitId').value = unit.id;
+            document.getElementById('unitName').value = unit.name;
+            document.getElementById('unitPrice').value = unit.price;
+            document.getElementById('unitCategory').value = unit.category || 'Matic';
+            document.getElementById('unitImage').value = '';
+            document.getElementById('unitImageUrl').value = /^data:/i.test(unit.img || '') ? '' : (unit.img || '');
+            const preview = document.getElementById('unitImagePreview');
+            preview.src = sanitizeImageUrl(unit.img);
+            preview.classList.remove('hidden');
+            document.getElementById('unitVariants').innerHTML = '';
+            (unit.variants || []).forEach(variant => addVariantRow(variant));
+
+            document.getElementById('modalUnitTitle').innerText = 'Edit Unit';
+            showModalQuotaCheck(0);
+            document.getElementById('modalUnit').classList.remove('hidden');
         };
 
         const addVariantRow = (variant = {}) => {
             const row = document.createElement('div');
             row.className = 'variant-row grid grid-cols-1 sm:grid-cols-[1fr_58px_1.2fr_auto] gap-2 items-center rounded-lg border border-slate-200 p-2';
-            row.innerHTML = `<input type="text" class="variant-name p-2 border border-slate-300 rounded-md text-sm" placeholder="Nama warna" value="${variant.name || ''}"><input type="color" class="variant-color h-10 w-full border border-slate-300 rounded-md" value="${variant.color || '#cc0000'}" aria-label="Warna varian"><input type="file" class="variant-file text-xs" accept="image/*"><button type="button" class="text-slate-400 hover:text-red-500" aria-label="Hapus varian"><i class="fa-solid fa-trash"></i></button><img class="variant-preview hidden col-span-full h-24 object-contain rounded bg-slate-50">`;
-            if (variant.img) { const preview = row.querySelector('.variant-preview'); preview.src = variant.img; preview.classList.remove('hidden'); }
+            row.dataset.existingImg = variant.img || '';
+            row.innerHTML = `<input type="text" class="variant-name p-2 border border-slate-300 rounded-md text-sm" placeholder="Nama warna" value="${escapeHtml(variant.name || '')}"><input type="color" class="variant-color h-10 w-full border border-slate-300 rounded-md" value="${escapeHtml(variant.color || '#cc0000')}" aria-label="Warna varian"><input type="file" class="variant-file text-xs" accept="image/*"><button type="button" class="text-slate-400 hover:text-red-500" aria-label="Hapus varian"><i class="fa-solid fa-trash"></i></button><img class="variant-preview hidden col-span-full h-24 object-contain rounded bg-slate-50" alt="Pratinjau varian">`;
+            if (variant.img) {
+                const preview = row.querySelector('.variant-preview');
+                preview.src = sanitizeImageUrl(variant.img);
+                preview.classList.remove('hidden');
+            }
             row.querySelector('button').onclick = () => row.remove();
-            row.querySelector('.variant-file').onchange = event => { const file = event.target.files[0]; if (file) { const preview = row.querySelector('.variant-preview'); preview.src = URL.createObjectURL(file); preview.classList.remove('hidden'); } };
+            row.querySelector('.variant-file').onchange = event => {
+                const file = event.target.files[0];
+                if (file) {
+                    const preview = row.querySelector('.variant-preview');
+                    preview.src = URL.createObjectURL(file);
+                    preview.classList.remove('hidden');
+                }
+            };
             document.getElementById('unitVariants').appendChild(row);
         };
 
@@ -511,24 +835,46 @@
                 const image = new Image();
                 image.onerror = () => reject(new Error('Format foto tidak dapat dibuka.'));
                 image.onload = () => {
-                    const maxWidth = 900, maxHeight = 700;
+                    const maxWidth = 720, maxHeight = 540;
                     const scale = Math.min(1, maxWidth / image.width, maxHeight / image.height);
                     const canvas = document.createElement('canvas');
                     canvas.width = Math.max(1, Math.round(image.width * scale));
                     canvas.height = Math.max(1, Math.round(image.height * scale));
                     canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-                    resolve(canvas.toDataURL('image/jpeg', 0.78));
+
+                    let quality = 0.76;
+                    let result = canvas.toDataURL('image/jpeg', quality);
+                    while (result.length > 42000 && quality > 0.45) {
+                        quality -= 0.08;
+                        result = canvas.toDataURL('image/jpeg', quality);
+                    }
+                    resolve(result);
                 };
                 image.src = reader.result;
             };
             reader.readAsDataURL(file);
         });
 
-        document.getElementById('unitImage').addEventListener('change', (event) => {
+        document.getElementById('unitImage').addEventListener('change', async (event) => {
             const file = event.target.files[0];
             const preview = document.getElementById('unitImagePreview');
             if (file) {
                 preview.src = URL.createObjectURL(file);
+                preview.classList.remove('hidden');
+                try {
+                    const compressed = await compressLocalImage(file);
+                    showModalQuotaCheck(compressed.length);
+                } catch {
+                    showModalQuotaCheck(file.size);
+                }
+            }
+        });
+
+        document.getElementById('unitImageUrl').addEventListener('input', (event) => {
+            const urlVal = event.target.value.trim();
+            const preview = document.getElementById('unitImagePreview');
+            if (urlVal && !document.getElementById('unitImage').files[0]) {
+                preview.src = sanitizeImageUrl(urlVal);
                 preview.classList.remove('hidden');
             }
         });
@@ -543,36 +889,54 @@
                 const id = document.getElementById('unitId').value;
                 const existing = id ? units.find(u => u.id === Number(id)) : null;
                 const selectedFile = document.getElementById('unitImage').files[0];
-                const imageData = selectedFile ? await compressLocalImage(selectedFile) : existing?.img;
-                if (!imageData) throw new Error('Pilih foto unit terlebih dahulu.');
+                const urlInput = document.getElementById('unitImageUrl').value.trim();
+                const imageData = selectedFile
+                    ? await compressLocalImage(selectedFile)
+                    : (urlInput ? sanitizeImageUrl(urlInput) : existing?.img);
+                if (!imageData) throw new Error('Pilih foto unit atau masukkan URL foto terlebih dahulu.');
+
+                const variantResults = await Promise.all([...document.querySelectorAll('.variant-row')].map(async row => {
+                    const name = row.querySelector('.variant-name').value.trim();
+                    const file = row.querySelector('.variant-file').files[0];
+                    const existingImg = row.dataset.existingImg || existing?.variants?.find(v => v.name === name)?.img || '';
+                    return {
+                        name,
+                        color: row.querySelector('.variant-color').value,
+                        img: file ? await compressLocalImage(file) : existingImg
+                    };
+                }));
+
                 const newUnit = {
-                    id: id ? parseInt(id) : Date.now(),
-                    name: document.getElementById('unitName').value,
+                    id: id ? parseInt(id, 10) : Date.now(),
+                    name: document.getElementById('unitName').value.trim(),
                     price: parseFloat(document.getElementById('unitPrice').value),
                     category: document.getElementById('unitCategory').value,
                     img: imageData,
                     tenors: existing?.tenors || defaultTenors,
                     downPayments: existing?.downPayments || [],
-                    variants: (await Promise.all([...document.querySelectorAll('.variant-row')].map(async row => {
-                        const name = row.querySelector('.variant-name').value.trim();
-                        const file = row.querySelector('.variant-file').files[0];
-                        const old = existing?.variants?.find(v => v.name === name);
-                        return { name, color: row.querySelector('.variant-color').value, img: file ? await compressLocalImage(file) : old?.img };
-                    }))).filter(v => v.name && v.img),
+                    variants: variantResults.filter(v => v.name && v.img)
                 };
 
-                if(id) {
-                    const index = units.findIndex(u => u.id === parseInt(id));
-                    units[index] = newUnit;
-                    showToast('Unit berhasil diupdate!');
+                const nextUnits = [...units];
+                if (id) {
+                    const index = nextUnits.findIndex(u => u.id === parseInt(id, 10));
+                    if (index >= 0) nextUnits[index] = newUnit;
                 } else {
-                    units.unshift(newUnit);
-                    showToast('Unit baru ditambahkan!');
+                    nextUnits.unshift(newUnit);
                 }
-                persist();
+
+                persist(nextUnits);
                 closeModal('modalUnit');
                 renderKatalog();
                 renderCreditTable();
+                const syncResult = await autoSyncToGas();
+                if (syncResult.synced) {
+                    showToast(id ? 'Unit diupdate & tersinkron ke GAS!' : 'Unit ditambahkan & tersinkron ke GAS!');
+                } else if (syncResult.configured) {
+                    showToast(`Tersimpan lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
+                } else {
+                    showToast(id ? 'Unit berhasil diupdate!' : 'Unit baru ditambahkan!');
+                }
             } catch (error) {
                 showToast(error.message || 'Foto gagal disimpan. Coba file yang lebih kecil.', 'error');
             } finally {
@@ -581,12 +945,23 @@
             }
         };
 
-        const deleteUnit = (id) => {
-            units = units.filter(u => u.id !== id);
-            persist();
-            renderKatalog();
-            renderCreditTable();
-            showToast('Unit berhasil dihapus');
+        const deleteUnit = async (id) => {
+            try {
+                const nextUnits = units.filter(u => u.id !== id);
+                persist(nextUnits);
+                renderKatalog();
+                renderCreditTable();
+                const syncResult = await autoSyncToGas();
+                if (syncResult.synced) {
+                    showToast('Unit dihapus & tersinkron ke GAS!');
+                } else if (syncResult.configured) {
+                    showToast(`Unit dihapus lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
+                } else {
+                    showToast('Unit berhasil dihapus');
+                }
+            } catch (err) {
+                showToast(err.message || 'Gagal menghapus unit.', 'error');
+            }
         };
 
         const closeModal = (modalId) => {
@@ -598,115 +973,413 @@
             const head = document.getElementById('creditTableHead');
             const body = document.getElementById('creditTableBody');
             if (!head || !body) return;
-            const select=document.getElementById('creditUnitSelect');
-            const selectedId=Number(select.value)||units[0]?.id;
-            select.innerHTML=units.map(u=>`<option value="${u.id}">${u.name}</option>`).join('');
-            if(selectedId) select.value=String(selectedId);
-            const unit=units.find(u=>u.id===Number(select.value));
-            if(!unit){head.innerHTML='';body.innerHTML='<tr><td class="p-4 text-slate-500">Tambahkan unit terlebih dahulu.</td></tr>';return;}
-            const planTenors=unit.tenors?.length ? unit.tenors : defaultTenors;
+            const select = document.getElementById('creditUnitSelect');
+            const selectedId = Number(select.value) || units[0]?.id;
+            select.innerHTML = units.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('');
+            if (selectedId && units.some(u => u.id === selectedId)) select.value = String(selectedId);
+            const unit = units.find(u => u.id === Number(select.value));
+            if (!unit) {
+                head.innerHTML = '';
+                body.innerHTML = '<tr><td class="p-4 text-slate-500">Tambahkan unit terlebih dahulu.</td></tr>';
+                return;
+            }
+            const planTenors = unit.tenors?.length ? unit.tenors : defaultTenors;
             head.innerHTML = `<tr><th class="p-3 text-left whitespace-nowrap">Uang Muka</th>${planTenors.map(t => `<th class="p-3 text-left whitespace-nowrap">${t} bln</th>`).join('')}<th class="p-3">Aksi</th></tr>`;
             body.innerHTML = '';
-            (unit.downPayments||[]).forEach(plan=>appendCreditRow(body,plan,planTenors));
+            (unit.downPayments || []).forEach(plan => appendCreditRow(body, plan, planTenors));
         };
 
-        const appendCreditRow = (body, plan={}, planTenors=[]) => {
-            const tr=document.createElement('tr'); tr.className='credit-plan-row';
-            tr.innerHTML=`<td class="p-2"><input type="number" min="0" step="50000" class="credit-dp w-36 p-2 border border-slate-300 rounded-lg" value="${plan.amount||''}" aria-label="Uang Muka"></td>${planTenors.map(t=>`<td class="p-2"><input type="number" min="0" step="1000" data-tenor="${t}" class="credit-payment w-32 p-2 border border-slate-300 rounded-lg" value="${plan.payments?.[t]||''}" aria-label="Angsuran ${t} bulan"></td>`).join('')}<td class="p-2"><button type="button" onclick="this.closest('tr').remove()" class="text-red-500" aria-label="Hapus Uang Muka"><i class="fa-solid fa-trash"></i></button></td>`;
+        const appendCreditRow = (body, plan = {}, planTenors = []) => {
+            const tr = document.createElement('tr');
+            tr.className = 'credit-plan-row';
+            tr.innerHTML = `<td class="p-2"><input type="number" min="0" step="50000" class="credit-dp w-36 p-2 border border-slate-300 rounded-lg" value="${plan.amount || ''}" aria-label="Uang Muka"></td>${planTenors.map(t => `<td class="p-2"><input type="number" min="0" step="1000" data-tenor="${t}" class="credit-payment w-32 p-2 border border-slate-300 rounded-lg" value="${plan.payments?.[t] || ''}" aria-label="Angsuran ${t} bulan"></td>`).join('')}<td class="p-2"><button type="button" onclick="this.closest('tr').remove()" class="text-red-500" aria-label="Hapus Uang Muka"><i class="fa-solid fa-trash"></i></button></td>`;
             body.appendChild(tr);
         };
 
         const addCreditRow = () => {
-            const unit=units.find(u=>u.id===Number(document.getElementById('creditUnitSelect').value));
-            if(!unit)return; const tenors=unit.tenors?.length ? unit.tenors : defaultTenors;
-            appendCreditRow(document.getElementById('creditTableBody'),{},tenors);
+            const unit = units.find(u => u.id === Number(document.getElementById('creditUnitSelect').value));
+            if (!unit) return;
+            const tenors = unit.tenors?.length ? unit.tenors : defaultTenors;
+            appendCreditRow(document.getElementById('creditTableBody'), {}, tenors);
         };
 
-        const saveCreditPrices = () => {
-            const unit=units.find(u=>u.id===Number(document.getElementById('creditUnitSelect').value)); if(!unit)return;
-            const tenors=unit.tenors?.length ? unit.tenors : defaultTenors;
-            unit.downPayments=[...document.querySelectorAll('#creditTableBody .credit-plan-row')].map(tr=>({amount:Number(tr.querySelector('.credit-dp').value),payments:Object.fromEntries([...tr.querySelectorAll('.credit-payment')].map(input=>[Number(input.dataset.tenor),Number(input.value)]).filter(([,value])=>value>0))})).filter(p=>p.amount>0&&Object.keys(p.payments).length);
-            unit.downPayments.sort((a,b)=>a.amount-b.amount);
-            persist();
-            renderCreditTable();
-            showToast('Uang Muka dan skema cicilan tersimpan, lalu diperbarui di katalog publik.');
+        const saveCreditPrices = async () => {
+            const targetId = Number(document.getElementById('creditUnitSelect').value);
+            const nextUnits = units.map(u => {
+                if (u.id !== targetId) return u;
+                const nextDownPayments = [...document.querySelectorAll('#creditTableBody .credit-plan-row')].map(tr => ({
+                    amount: Number(tr.querySelector('.credit-dp').value),
+                    payments: Object.fromEntries(
+                        [...tr.querySelectorAll('.credit-payment')]
+                            .map(input => [Number(input.dataset.tenor), Number(input.value)])
+                            .filter(([, value]) => value > 0)
+                    )
+                })).filter(p => p.amount > 0 && Object.keys(p.payments).length);
+                nextDownPayments.sort((a, b) => a.amount - b.amount);
+                return { ...u, downPayments: nextDownPayments };
+            });
+
+            try {
+                persist(nextUnits);
+                renderCreditTable();
+                const syncResult = await autoSyncToGas();
+                if (syncResult.synced) {
+                    showToast('Skema cicilan tersimpan & tersinkron ke GAS!');
+                } else if (syncResult.configured) {
+                    showToast(`Skema tersimpan lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
+                } else {
+                    showToast('Uang Muka dan skema cicilan tersimpan, lalu diperbarui di katalog publik.');
+                }
+            } catch (err) {
+                showToast(err.message || 'Gagal menyimpan skema kredit.', 'error');
+            }
         };
 
         const exportCreditCsv = () => {
-            const rows = [['unit_id','nama_unit','uang_muka','tenor_bulan','angsuran_per_bulan']];
-            units.forEach(unit=>(unit.downPayments||[]).forEach(plan=>Object.entries(plan.payments||{}).forEach(([tenor,price])=>rows.push([unit.id,unit.name,plan.amount,tenor,price]))));
-            const csv = '\uFEFF' + rows.map(row => row.map(value => `"${String(value).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+            const rows = [['unit_id', 'nama_unit', 'uang_muka', 'tenor_bulan', 'angsuran_per_bulan']];
+            units.forEach(unit => (unit.downPayments || []).forEach(plan => Object.entries(plan.payments || {}).forEach(([tenor, price]) => rows.push([unit.id, unit.name, plan.amount, tenor, price]))));
+            const csv = '\uFEFF' + rows.map(row => row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')).join('\r\n');
             const link = document.createElement('a');
-            link.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
-            link.download = 'skema-harga-kredit.csv'; link.click(); URL.revokeObjectURL(link.href);
+            link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+            link.download = 'skema-harga-kredit.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
         };
 
         const importCreditCsv = async (event) => {
-            const file = event.target.files[0]; if (!file) return;
+            const file = event.target.files[0];
+            if (!file) return;
             try {
                 const lines = (await file.text()).replace(/^\uFEFF/, '').split(/\r?\n/).filter(Boolean);
+                if (!lines.length) throw new Error('File CSV kosong.');
                 const separator = lines[0].includes(';') && !lines[0].includes(',') ? ';' : ',';
                 const parse = line => {
-                    const cells=[]; let value='', quoted=false;
-                    for (let i=0;i<line.length;i++) { const ch=line[i]; if(ch==='"' && line[i+1]==='"' && quoted){value+='"';i++;} else if(ch==='"'){quoted=!quoted;} else if(ch===separator && !quoted){cells.push(value.trim());value='';} else value+=ch; }
-                    cells.push(value.trim()); return cells;
+                    const cells = []; let value = '', quoted = false;
+                    for (let i = 0; i < line.length; i++) {
+                        const ch = line[i];
+                        if (ch === '"' && line[i + 1] === '"' && quoted) { value += '"'; i++; }
+                        else if (ch === '"') { quoted = !quoted; }
+                        else if (ch === separator && !quoted) { cells.push(value.trim()); value = ''; }
+                        else value += ch;
+                    }
+                    cells.push(value.trim());
+                    return cells;
                 };
                 const header = parse(lines.shift()).map(h => h.toLowerCase());
-                const idCol=header.indexOf('unit_id'),nameCol=header.indexOf('nama_unit'),dpCol=header.indexOf('uang_muka'),tenorCol=header.indexOf('tenor_bulan'),priceCol=header.indexOf('angsuran_per_bulan');
-                if(dpCol<0||tenorCol<0||priceCol<0) throw new Error('Kolom wajib: unit_id, nama_unit, uang_muka, tenor_bulan, angsuran_per_bulan.');
-                let importedRows=0;
-                lines.forEach(line=>{const row=parse(line),id=Number(row[idCol]),name=row[nameCol]?.toLowerCase(),dp=Number(String(row[dpCol]).replace(/[^\d]/g,'')),tenor=Number(row[tenorCol]),price=Number(String(row[priceCol]).replace(/[^\d]/g,''));const unit=units.find(u=>(id&&u.id===id)||(name&&u.name.toLowerCase()===name));if(!unit||!dp||!tenor||!price)return;unit.downPayments=unit.downPayments||[];let plan=unit.downPayments.find(p=>p.amount===dp);if(!plan){plan={amount:dp,payments:{}};unit.downPayments.push(plan);}plan.payments[tenor]=price;importedRows++;});
-                if(!importedRows) throw new Error('Tidak ada baris cocok. Periksa unit_id/nama_unit, Uang Muka, tenor, dan angsuran.');
-                units.forEach(u=>u.downPayments?.sort((a,b)=>a.amount-b.amount));persist();renderCreditTable();showToast(`${importedRows} baris skema berhasil diimpor.`);
-            } catch (error) { showToast(error.message || 'File CSV tidak bisa dibaca.', 'error'); }
+                const idCol = header.indexOf('unit_id'), nameCol = header.indexOf('nama_unit'), dpCol = header.indexOf('uang_muka'), tenorCol = header.indexOf('tenor_bulan'), priceCol = header.indexOf('angsuran_per_bulan');
+                if (dpCol < 0 || tenorCol < 0 || priceCol < 0) throw new Error('Kolom wajib: unit_id, nama_unit, uang_muka, tenor_bulan, angsuran_per_bulan.');
+
+                const nextUnits = units.map(u => ({
+                    ...u,
+                    downPayments: (u.downPayments || []).map(p => ({ ...p, payments: { ...(p.payments || {}) } }))
+                }));
+                let importedRows = 0;
+                lines.forEach(line => {
+                    const row = parse(line);
+                    const id = Number(row[idCol]);
+                    const name = row[nameCol]?.toLowerCase();
+                    const dp = Number(String(row[dpCol]).replace(/[^\d]/g, ''));
+                    const tenor = Number(row[tenorCol]);
+                    const price = Number(String(row[priceCol]).replace(/[^\d]/g, ''));
+                    const unit = nextUnits.find(u => (id && u.id === id) || (name && u.name.toLowerCase() === name));
+                    if (!unit || !dp || !tenor || !price) return;
+                    unit.downPayments = unit.downPayments || [];
+                    let plan = unit.downPayments.find(p => p.amount === dp);
+                    if (!plan) {
+                        plan = { amount: dp, payments: {} };
+                        unit.downPayments.push(plan);
+                    }
+                    plan.payments[tenor] = price;
+                    importedRows++;
+                });
+                if (!importedRows) throw new Error('Tidak ada baris cocok. Periksa unit_id/nama_unit, Uang Muka, tenor, dan angsuran.');
+                nextUnits.forEach(u => u.downPayments?.sort((a, b) => a.amount - b.amount));
+                persist(nextUnits);
+                renderCreditTable();
+                const syncResult = await autoSyncToGas();
+                if (syncResult.synced) {
+                    showToast(`${importedRows} baris skema diimpor & tersinkron ke GAS!`);
+                } else if (syncResult.configured) {
+                    showToast(`${importedRows} baris diimpor lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
+                } else {
+                    showToast(`${importedRows} baris skema berhasil diimpor.`);
+                }
+            } catch (error) {
+                showToast(error.message || 'File CSV tidak bisa dibaca.', 'error');
+            }
             event.target.value = '';
         };
 
-        // --- WEB & API LOGIC ---
-        const saveWebSettings = (e) => {
+        // --- WEB & GAS API LOGIC ---
+        const populateWebSettingsForm = () => {
+            document.getElementById('webName').value = data.dealerName || 'AutoDealer';
+            document.getElementById('webWa').value = normalizeWhatsapp(data.whatsapp || DEFAULT_WHATSAPP).replace(/^62/, '');
+            document.getElementById('webHeroTitle').value = data.heroTitle || defaultData.heroTitle;
+            document.getElementById('webHeroSub').value = data.heroSubtitle || defaultData.heroSubtitle;
+        };
+
+        const saveWebSettings = async (e) => {
             e.preventDefault();
-            data.dealerName = document.getElementById('webName').value.trim();
-            data.whatsapp = '62' + document.getElementById('webWa').value.replace(/\D/g, '').replace(/^0+/, '');
-            data.heroTitle = document.getElementById('webHeroTitle').value.trim();
-            data.heroSubtitle = document.getElementById('webHeroSub').value.trim();
-            persist();
-            const btn = e.target.querySelector('button[type="submit"]');
+            const btn = document.getElementById('btnSaveWeb');
             const orig = btn.innerHTML;
+            btn.disabled = true;
             btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Menyimpan...`;
-            setTimeout(() => {
+            try {
+                const rawWa = document.getElementById('webWa').value.replace(/\D/g, '').replace(/^(62|0)+/, '');
+                if (!rawWa || rawWa.length < 8) {
+                    throw new Error('Masukkan nomor WhatsApp yang valid (minimal 8 digit setelah +62).');
+                }
+                const nextData = {
+                    ...data,
+                    dealerName: document.getElementById('webName').value.trim(),
+                    whatsapp: '62' + rawWa,
+                    heroTitle: document.getElementById('webHeroTitle').value.trim(),
+                    heroSubtitle: document.getElementById('webHeroSub').value.trim()
+                };
+                persist(units, nextData, tenorList);
+                const syncResult = await autoSyncToGas();
+                if (syncResult.synced) {
+                    showToast('Pengaturan web tersimpan & tersinkron ke GAS!');
+                } else if (syncResult.configured) {
+                    showToast(`Pengaturan tersimpan lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
+                } else {
+                    showToast('Copywriting Web & nomor WhatsApp berhasil di-publish ke browser ini!');
+                }
+            } catch (err) {
+                showToast(err.message || 'Gagal menyimpan pengaturan web.', 'error');
+            } finally {
+                btn.disabled = false;
                 btn.innerHTML = orig;
-                showToast('Copywriting Web berhasil di-publish!');
-            }, 600);
+            }
+        };
+
+        const toggleTokenVisibility = () => {
+            const input = document.getElementById('apiToken');
+            const icon = document.querySelector('#toggleTokenBtn i');
+            const isPassword = input.type === 'password';
+            input.type = isPassword ? 'text' : 'password';
+            icon.className = isPassword ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
         };
 
         const saveApiSettings = (e) => {
             e.preventDefault();
-            localStorage.setItem('hondaDealerEndpoint', document.getElementById('apiEndpoint').value.trim());
-            const btn = e.target.querySelector('button[type="submit"]');
-            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i>`;
-            setTimeout(() => {
-                btn.innerHTML = "Simpan Endpoint";
-                showToast('Endpoint URL berhasil disimpan!');
-            }, 600);
+            const endpoint = document.getElementById('apiEndpoint').value.trim();
+            const token = document.getElementById('apiToken').value.trim();
+            if (endpoint && !isValidHttpUrl(endpoint)) {
+                showToast('Format URL Endpoint harus diawali https:// atau http://', 'error');
+                return;
+            }
+            localStorage.setItem(ENDPOINT_KEY, endpoint);
+            localStorage.setItem(TOKEN_KEY, token);
+
+            if (endpoint) {
+                gasState = { status: 'configured', detail: 'Endpoint tersimpan (klik Test Koneksi)', lastSyncAt: null };
+                showToast('Endpoint & token GAS berhasil disimpan!');
+            } else {
+                gasState = { status: 'local', detail: 'GAS belum dikonfigurasi', lastSyncAt: null };
+                showToast('Endpoint GAS dikosongkan. Kembali ke mode lokal.');
+            }
+            updateDashboardStats();
         };
 
-        const testConnection = () => {
-            const endpoint = document.getElementById('apiEndpoint').value;
-            if(!endpoint) {
+        const fetchGasJson = async (url, options = {}) => {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 12000);
+            try {
+                const res = await fetch(url, { ...options, signal: controller.signal });
+                const text = await res.text();
+                let json;
+                try {
+                    json = JSON.parse(text);
+                } catch {
+                    throw new Error(`Respons server bukan JSON valid (HTTP ${res.status}). Pastikan Web App GAS di-deploy untuk "Anyone".`);
+                }
+                if (!res.ok || json.ok === false) {
+                    throw new Error(json.error || `Permintaan gagal (HTTP ${res.status})`);
+                }
+                return json;
+            } catch (err) {
+                if (err.name === 'AbortError') {
+                    throw new Error('Waktu koneksi habis (timeout). Periksa URL GAS dan koneksi internet.');
+                }
+                throw err;
+            } finally {
+                clearTimeout(timer);
+            }
+        };
+
+        const testConnection = async () => {
+            const endpoint = document.getElementById('apiEndpoint').value.trim() || getConfiguredEndpoint();
+            if (!endpoint) {
                 showToast('Masukkan URL Endpoint terlebih dahulu', 'error');
                 return;
             }
-            showToast('Endpoint tersimpan di browser. Pengujian server memerlukan Apps Script yang mendukung permintaan GET.');
+            if (!isValidHttpUrl(endpoint)) {
+                showToast('URL Endpoint tidak valid.', 'error');
+                return;
+            }
+            const btn = document.getElementById('btnTestConnection');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Menguji...';
+            try {
+                const url = new URL(endpoint);
+                url.searchParams.set('action', 'ping');
+                const json = await fetchGasJson(url.toString(), { method: 'GET', cache: 'no-store' });
+                const unitInfo = typeof json.unitCount === 'number' ? `${json.unitCount} unit di Sheet` : 'terhubung';
+                const authInfo = json.requiresToken ? ' | Token aktif' : '';
+                gasState = {
+                    status: 'connected',
+                    detail: `Terhubung (${unitInfo}${authInfo})`,
+                    lastSyncAt: new Date().toLocaleTimeString('id-ID')
+                };
+                updateDashboardStats();
+                showToast(`Koneksi GAS berhasil: ${unitInfo}${authInfo}`);
+            } catch (err) {
+                gasState = { status: 'error', detail: err.message || 'Gagal terhubung', lastSyncAt: null };
+                updateDashboardStats();
+                showToast(err.message || 'Gagal terhubung ke GAS.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        };
+
+        const pullFromGas = async () => {
+            const endpoint = document.getElementById('apiEndpoint').value.trim() || getConfiguredEndpoint();
+            if (!endpoint || !isValidHttpUrl(endpoint)) {
+                showToast('Masukkan URL Endpoint GAS yang valid terlebih dahulu.', 'error');
+                return;
+            }
+            const btn = document.getElementById('btnPullGas');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Menarik...';
+            try {
+                const url = new URL(endpoint);
+                url.searchParams.set('action', 'getCatalog');
+                const json = await fetchGasJson(url.toString(), { method: 'GET', cache: 'no-store' });
+                if (json.empty || !json.data || !Array.isArray(json.data.units) || !json.data.units.length) {
+                    gasState = { status: 'connected', detail: 'Terhubung (Sheet masih kosong)', lastSyncAt: new Date().toLocaleTimeString('id-ID') };
+                    updateDashboardStats();
+                    showToast('Sheet GAS masih kosong. Gunakan "Publish ke GAS" untuk mengirim data awal.', 'warning');
+                    return;
+                }
+                const remote = json.data;
+                const nextTenors = Array.isArray(remote.tenors) && remote.tenors.length ? remote.tenors : tenorList;
+                const nextData = {
+                    ...data,
+                    dealerName: remote.dealerName || data.dealerName,
+                    whatsapp: remote.whatsapp ? normalizeWhatsapp(remote.whatsapp) : data.whatsapp,
+                    heroTitle: remote.heroTitle || data.heroTitle,
+                    heroSubtitle: remote.heroSubtitle || data.heroSubtitle
+                };
+                persist(remote.units, nextData, nextTenors);
+                populateWebSettingsForm();
+                renderKatalog();
+                renderCreditTable();
+                gasState = {
+                    status: 'connected',
+                    detail: `Data ditarik (${remote.units.length} unit)`,
+                    lastSyncAt: new Date().toLocaleTimeString('id-ID')
+                };
+                updateDashboardStats();
+                showToast(`Berhasil menarik ${remote.units.length} unit dari Google Sheets!`);
+            } catch (err) {
+                gasState = { status: 'error', detail: err.message || 'Gagal tarik data', lastSyncAt: null };
+                updateDashboardStats();
+                showToast(err.message || 'Gagal menarik data dari GAS.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        };
+
+        const syncPayloadToGas = async (endpoint, token) => {
+            const payload = {
+                action: 'syncAll',
+                token: token || '',
+                data: {
+                    dealerName: data.dealerName || defaultData.dealerName,
+                    whatsapp: normalizeWhatsapp(data.whatsapp || DEFAULT_WHATSAPP),
+                    heroTitle: data.heroTitle || defaultData.heroTitle,
+                    heroSubtitle: data.heroSubtitle || defaultData.heroSubtitle,
+                    tenors: tenorList,
+                    units,
+                    updatedAt: new Date().toISOString()
+                }
+            };
+            // Kirim sebagai text/plain agar Google Apps Script Web App tidak terblokir CORS preflight (OPTIONS)
+            return fetchGasJson(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(payload)
+            });
+        };
+
+        const autoSyncToGas = async () => {
+            const endpoint = getConfiguredEndpoint();
+            if (!endpoint) return { configured: false, synced: false };
+            const token = document.getElementById('apiToken')?.value.trim() || getConfiguredToken();
+            try {
+                const json = await syncPayloadToGas(endpoint, token);
+                gasState = {
+                    status: 'connected',
+                    detail: `Tersinkron (${json.unitCount ?? units.length} unit @ ${new Date().toLocaleTimeString('id-ID')})`,
+                    lastSyncAt: new Date().toLocaleTimeString('id-ID')
+                };
+                updateDashboardStats();
+                return { configured: true, synced: true };
+            } catch (err) {
+                gasState = {
+                    status: 'error',
+                    detail: err.message || 'Sinkronisasi gagal',
+                    lastSyncAt: null
+                };
+                updateDashboardStats();
+                return { configured: true, synced: false, error: err.message || 'Sinkronisasi gagal' };
+            }
+        };
+
+        const pushToGas = async () => {
+            const endpoint = document.getElementById('apiEndpoint').value.trim() || getConfiguredEndpoint();
+            const token = document.getElementById('apiToken').value.trim() || getConfiguredToken();
+            if (!endpoint || !isValidHttpUrl(endpoint)) {
+                showToast('Masukkan URL Endpoint GAS yang valid terlebih dahulu.', 'error');
+                return;
+            }
+            localStorage.setItem(ENDPOINT_KEY, endpoint);
+            localStorage.setItem(TOKEN_KEY, token);
+
+            const btn = document.getElementById('btnPushGas');
+            const orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Mengirim...';
+            try {
+                const json = await syncPayloadToGas(endpoint, token);
+                gasState = {
+                    status: 'connected',
+                    detail: `Dipublish (${json.unitCount ?? units.length} unit @ ${new Date().toLocaleTimeString('id-ID')})`,
+                    lastSyncAt: new Date().toLocaleTimeString('id-ID')
+                };
+                updateDashboardStats();
+                showToast(json.message || 'Seluruh katalog & pengaturan berhasil dipublish ke Google Sheets!');
+            } catch (err) {
+                gasState = { status: 'error', detail: err.message || 'Gagal publish', lastSyncAt: null };
+                updateDashboardStats();
+                showToast(err.message || 'Gagal publish ke Google Sheets.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
         };
 
         // Init
         window.onload = () => {
-            document.getElementById('statCreditModels').textContent = units.filter(u=>u.downPayments?.length).length;
-            document.getElementById('webName').value = data.dealerName || 'AutoDealer';
-            document.getElementById('webWa').value = String(data.whatsapp || '').replace(/^62/, '');
-            document.getElementById('webHeroTitle').value = data.heroTitle || defaultData.heroTitle;
-            document.getElementById('webHeroSub').value = data.heroSubtitle || defaultData.heroSubtitle;
-            document.getElementById('apiEndpoint').value = localStorage.getItem('hondaDealerEndpoint') || '';
+            populateWebSettingsForm();
+            document.getElementById('apiEndpoint').value = getConfiguredEndpoint();
+            document.getElementById('apiToken').value = getConfiguredToken();
+            updateStorageIndicators();
             renderKatalog();
             renderCreditTable();
         };

@@ -4,16 +4,16 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Pricelist & Simulasi Kredit Resmi</title>
-    
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
+
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
     <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
+
     <script>
         tailwind.config = {
             theme: {
@@ -37,13 +37,13 @@
     <style>
         body { background-color: #f8fafc; } /* slate-50 */
         html { scroll-behavior: smooth; }
-        
+
         /* Hide number input arrows */
-        input[type=number]::-webkit-inner-spin-button, 
-        input[type=number]::-webkit-outer-spin-button { 
-            -webkit-appearance: none; margin: 0; 
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none; margin: 0;
         }
-        
+
         /* Custom scrollbar for better desktop UX */
         ::-webkit-scrollbar { width: 8px; }
         ::-webkit-scrollbar-track { background: #f1f1f1; }
@@ -57,40 +57,60 @@
     <nav class="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
-                <div class="flex items-center gap-3">
+                <a href="#catalog-section" class="flex items-center gap-3">
                     <div class="w-10 h-10 bg-brand rounded-xl flex items-center justify-center text-white shadow-md shadow-red-200">
                         <i class="fa-solid fa-motorcycle text-xl"></i>
                     </div>
-                    <span class="font-extrabold text-xl tracking-tight text-slate-800">Auto<span class="text-brand">Dealer</span></span>
-                </div>
+                    <span id="navBrand" class="font-extrabold text-xl tracking-tight text-slate-800">Auto<span class="text-brand">Dealer</span></span>
+                </a>
                 <div class="hidden md:flex items-center gap-6">
-                    <a href="#" class="text-sm font-semibold text-gray-600 hover:text-brand transition-colors">Katalog</a>
+                    <a href="#catalog-section" class="text-sm font-semibold text-gray-600 hover:text-brand transition-colors">Katalog</a>
                     <a href="#calculator-panel" class="text-sm font-semibold text-gray-600 hover:text-brand transition-colors">Simulasi</a>
-                    <a href="#wa" class="px-5 py-2.5 bg-brand text-white text-sm font-bold rounded-lg hover:bg-brand-hover transition-colors shadow-sm shadow-red-200">Hubungi Kami</a>
+                    <a id="navWaBtn" href="#wa" class="px-5 py-2.5 bg-brand text-white text-sm font-bold rounded-lg hover:bg-brand-hover transition-colors shadow-sm shadow-red-200 inline-flex items-center gap-2">
+                        <i class="fa-brands fa-whatsapp text-base"></i> Hubungi Kami
+                    </a>
                 </div>
                 <!-- Mobile menu button -->
-                <button class="md:hidden text-gray-500 hover:text-brand focus:outline-none">
-                    <i class="fa-solid fa-bars text-2xl"></i>
+                <button id="mobileMenuBtn" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobileMenuDrawer" class="md:hidden text-gray-600 hover:text-brand focus:outline-none p-2 rounded-lg transition-colors">
+                    <i id="mobileMenuIcon" class="fa-solid fa-bars text-2xl"></i>
                 </button>
             </div>
+        </div>
+        <!-- Mobile Drawer -->
+        <div id="mobileMenuDrawer" class="hidden md:hidden border-t border-gray-100 bg-white px-4 py-4 space-y-2 shadow-lg">
+            <a href="#catalog-section" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-700 hover:bg-slate-50 hover:text-brand transition-colors">Katalog</a>
+            <a href="#calculator-panel" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-700 hover:bg-slate-50 hover:text-brand transition-colors">Simulasi</a>
+            <a id="mobileWaBtn" href="#wa" class="mobile-nav-link flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-bold bg-brand text-white hover:bg-brand-hover transition-colors">
+                <i class="fa-brands fa-whatsapp text-base"></i> Hubungi Kami
+            </a>
         </div>
     </nav>
 
     <!-- Main Content Layout (Desktop 2-col, Mobile Stack) -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
-        
+
         <!-- Left Column: Catalog (2/3 width on desktop) -->
-        <section class="w-full lg:w-2/3">
+        <section id="catalog-section" class="w-full lg:w-2/3 scroll-mt-24">
             <div class="mb-8 rounded-3xl bg-slate-900 text-white p-7 md:p-10 overflow-hidden relative">
                 <p class="uppercase tracking-[.22em] text-xs font-bold text-red-300 mb-3">Temukan Honda favoritmu</p>
-                <h1 class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Katalog Pricelist Terbaru</h1>
-                <p class="text-slate-300 mt-2 text-sm md:text-base">Pilih kendaraan impian Anda dan lihat pilihan warna serta skema cicilannya.</p>
+                <h1 id="heroTitle" class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Katalog Pricelist Terbaru</h1>
+                <p id="heroSubtitle" class="text-slate-300 mt-2 text-sm md:text-base">Pilih kendaraan impian Anda dan lihat pilihan warna serta skema cicilannya.</p>
             </div>
-            <div class="mb-5 flex flex-col sm:flex-row gap-3">
+            <div class="mb-3 flex flex-col sm:flex-row gap-3">
                 <input id="catalogSearch" type="search" placeholder="Cari motor Honda..." class="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-brand">
-                <select id="catalogCategory" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm"><option value="Semua">Semua tipe</option><option value="Matic">Matic</option><option value="Sport">Sport</option><option value="Cub">Cub</option><option value="EV">EV</option></select>
+                <select id="catalogCategory" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
+                    <option value="Semua">Semua tipe</option>
+                    <option value="Matic">Matic</option>
+                    <option value="Sport">Sport</option>
+                    <option value="Cub">Cub</option>
+                    <option value="EV">EV</option>
+                </select>
             </div>
-            
+            <div class="mb-5 flex items-center justify-between text-xs text-slate-500">
+                <span id="catalogCount">Menampilkan 0 unit</span>
+                <button id="resetFilterBtn" type="button" class="hidden font-semibold text-brand hover:underline">Reset filter</button>
+            </div>
+
             <!-- Grid Katalog -->
             <div id="catalogGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 md:gap-6">
                 <!-- Cards injected by JS -->
@@ -100,7 +120,7 @@
         <!-- Right Column: Sticky Calculator (1/3 width on desktop) -->
         <aside id="calculator-panel" class="w-full lg:w-1/3 lg:sticky lg:top-24 scroll-mt-24">
             <div class="bg-white rounded-2xl shadow-xl shadow-gray-200/50 border border-gray-100 p-6 md:p-8 relative overflow-hidden">
-                
+
                 <!-- Decorative accent -->
                 <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-brand to-red-400"></div>
 
@@ -114,7 +134,7 @@
                 <div class="space-y-5">
                     <!-- Dropdown Motor -->
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Unit Kendaraan</label>
+                        <label for="inputMotor" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Unit Kendaraan</label>
                         <div class="relative">
                             <select id="inputMotor" class="w-full border-2 border-gray-200 rounded-xl p-3.5 pr-10 text-sm font-semibold text-slate-800 focus:border-brand focus:ring-0 outline-none appearance-none bg-white cursor-pointer transition-colors">
                                 <!-- Options injected by JS -->
@@ -134,7 +154,7 @@
                     <!-- Input DP -->
                     <div>
                         <div class="flex justify-between items-end mb-2">
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Uang Muka</label>
+                            <label for="inputDp" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Uang Muka</label>
                             <span class="text-[10px] font-bold text-brand bg-brand-light px-2 py-0.5 rounded-full">Pilih sesuai pricelist</span>
                         </div>
                         <div class="relative">
@@ -156,39 +176,71 @@
                     <div class="bg-slate-850 rounded-xl p-5 mt-4 relative overflow-hidden shadow-inner">
                         <!-- Background glow effect -->
                         <div class="absolute -right-8 -top-8 w-32 h-32 bg-brand rounded-full blur-3xl opacity-20 pointer-events-none"></div>
-                        
+
                         <div class="flex justify-between items-center mb-3 relative z-10">
                             <span class="text-xs font-medium text-slate-300">Pokok Hutang</span>
                             <span id="resHutang" class="text-sm font-bold text-white">Rp 0</span>
                         </div>
-                        
+
                         <div class="pt-3 border-t border-slate-700 flex flex-col items-start relative z-10">
                             <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Angsuran per Bulan (Skema Admin)</span>
                             <span id="resAngsuran" class="text-2xl md:text-3xl font-extrabold text-white text-brand-light">Rp 0</span>
                         </div>
                     </div>
 
-                    <!-- CTA WhatsApp -->
-                    <button id="btnKirimWa" class="w-full bg-brand hover:bg-brand-hover text-white font-bold py-4 rounded-xl shadow-lg shadow-red-200 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-sm flex items-center justify-center gap-2 mt-2">
-                        Kirim ke WhatsApp <i class="fa-brands fa-whatsapp text-lg"></i>
-                    </button>
+                    <!-- CTA WhatsApp & Salin Simulasi -->
+                    <div class="grid grid-cols-1 sm:grid-cols-[1.25fr_1fr] gap-2.5 mt-2">
+                        <button id="btnKirimWa" type="button" class="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-red-200 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-sm flex items-center justify-center gap-2">
+                            <span>Kirim ke WhatsApp</span> <i class="fa-brands fa-whatsapp text-lg"></i>
+                        </button>
+                        <button id="btnSalinSimulasi" type="button" class="w-full bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-800 border border-slate-200 font-bold py-3.5 px-4 rounded-xl transition-colors text-sm flex items-center justify-center gap-2">
+                            <i class="fa-regular fa-copy"></i> <span>Salin Simulasi</span>
+                        </button>
+                    </div>
+                    <p id="copyFeedback" role="status" aria-live="polite" class="hidden text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 text-center"></p>
+                    <textarea id="copyFallbackBox" readonly rows="5" aria-label="Teks ringkasan simulasi untuk disalin manual" class="hidden w-full text-xs text-slate-700 bg-slate-50 border border-slate-300 rounded-lg p-2.5 focus:outline-none focus:border-brand"></textarea>
+                    <p id="waDefaultNotice" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                        Nomor WhatsApp masih menggunakan nomor default demo (6281234567890). Ubah ke nomor resmi melalui Admin Panel.
+                    </p>
                 </div>
             </div>
         </aside>
 
     </main>
 
-    <!-- Floating Action Button (Mobile Only / Optional for Desktop) -->
+    <!-- Contact / Footer Section (#wa) -->
+    <footer id="wa" class="border-t border-slate-200 bg-white mt-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+                <h3 id="footerDealerName" class="text-base font-extrabold text-slate-900">AutoDealer</h3>
+                <p id="footerWaLabel" class="text-xs text-slate-500 mt-1">Konsultasi kredit &amp; pemesanan unit via WhatsApp</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <a id="footerWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-[#25D366] hover:bg-green-600 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-colors shadow-sm">
+                    <i class="fa-brands fa-whatsapp text-base"></i> Chat WhatsApp Sales
+                </a>
+                <a href="admin.html" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-2 rounded-lg border border-slate-200">
+                    <i class="fa-solid fa-sliders"></i> Admin Panel
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Floating Action Button (Mobile Only) -->
     <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 items-end lg:hidden">
-        <a id="fabWA" href="#" target="_blank" class="bg-[#25D366] text-white w-14 h-14 rounded-full shadow-lg shadow-green-200/50 flex items-center justify-center hover:bg-green-600 transition-transform transform hover:scale-110 active:scale-95 text-3xl">
+        <a id="fabWA" href="#" target="_blank" rel="noopener noreferrer" aria-label="Hubungi via WhatsApp" class="bg-[#25D366] text-white w-14 h-14 rounded-full shadow-lg shadow-green-200/50 flex items-center justify-center hover:bg-green-600 transition-transform transform hover:scale-110 active:scale-95 text-3xl">
             <i class="fa-brands fa-whatsapp"></i>
         </a>
     </div>
 
+    <script src="config.js"></script>
     <script src="credit-seed.js"></script>
     <!-- Javascript Logic -->
     <script>
         const STORAGE_KEY = 'hondaDealerData';
+        const ENDPOINT_KEY = 'hondaDealerEndpoint';
+        const METRICS_KEY = 'hondaDealerMetrics';
+        const DEFAULT_WHATSAPP = '6281234567890';
         const legacyDefaults = [
             { id: 1, name: "Honda BeAT CBS", price: 18430000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+CBS&font=montserrat" },
             { id: 2, name: "Honda BeAT Deluxe", price: 19300000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+Deluxe&font=montserrat" },
@@ -200,18 +252,62 @@
         const workbookUnits = window.HONDA_CREDIT_SEED || legacyDefaults;
         const defaults = {
             units: workbookUnits,
-            tenors: [...new Set(workbookUnits.flatMap(v => (v.downPayments || []).flatMap(r => Object.keys(r.payments || {}).map(Number))))].sort((a,b)=>a-b),
+            tenors: [...new Set(workbookUnits.flatMap(v => (v.downPayments || []).flatMap(r => Object.keys(r.payments || {}).map(Number))))].sort((a, b) => a - b),
             minDpPercent: 10,
             dealerName: 'AutoDealer',
-            whatsapp: '6281234567890',
+            whatsapp: DEFAULT_WHATSAPP,
             heroTitle: 'Katalog Pricelist Terbaru',
             heroSubtitle: 'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.'
         };
+
+        const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+
+        const sanitizeImageUrl = (url) => {
+            const raw = String(url || '').trim();
+            if (!raw) return 'https://placehold.co/600x420/f5f5f5/cc0000?text=Honda';
+            if (/^(https?:\/\/|data:image\/|assets\/|\.\/|\.\.\/)/i.test(raw)) return raw;
+            return 'https://placehold.co/600x420/f5f5f5/cc0000?text=Honda';
+        };
+
+        const normalizeWhatsapp = (value) => {
+            const digits = String(value || '').replace(/\D/g, '');
+            if (!digits) return DEFAULT_WHATSAPP;
+            if (digits.startsWith('62')) return digits;
+            return '62' + digits.replace(/^0+/, '');
+        };
+
+        const isValidHttpUrl = (value) => {
+            if (!value) return false;
+            try {
+                const parsed = new URL(String(value).trim());
+                return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+            } catch {
+                return false;
+            }
+        };
+
+        const resolveGasEndpoint = () => {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const paramUrl = (params.get('gas') || params.get('endpoint') || '').trim();
+                if (isValidHttpUrl(paramUrl)) return paramUrl;
+            } catch { /* ignore invalid search params */ }
+            const sharedUrl = (window.HONDA_DEALER_CONFIG?.gasEndpoint || '').trim();
+            if (isValidHttpUrl(sharedUrl)) return sharedUrl;
+            try {
+                const localUrl = (localStorage.getItem(ENDPOINT_KEY) || '').trim();
+                if (isValidHttpUrl(localUrl)) return localUrl;
+            } catch { /* ignore storage errors */ }
+            return '';
+        };
+
         const loadData = () => {
             try {
                 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-                if (!saved) return {...defaults, seedVersion: 1};
-                if (saved.seedVersion) return {...defaults, ...saved};
+                if (!saved) return { ...defaults, seedVersion: 1 };
+                if (saved.seedVersion) return { ...defaults, ...saved };
                 const legacy = saved.units || [];
                 const migrated = workbookUnits.map(seed => {
                     const query = seed.name.toLowerCase();
@@ -220,18 +316,24 @@
                         || query.includes('pcx') && /pcx/i.test(u.name)
                         || query.includes('vario 125') && /vario 125/i.test(u.name)
                         || query.includes('adv 160') && /adv 160/i.test(u.name));
-                    return old ? {...seed, img: old.img || seed.img, variants: old.variants || seed.variants} : seed;
+                    return old ? { ...seed, img: old.img || seed.img, variants: old.variants || seed.variants } : seed;
                 });
                 const matchedOld = legacy.filter(u => /beat|scoopy|pcx|vario 125|adv 160/i.test(u.name));
                 const custom = legacy.filter(u => !matchedOld.includes(u));
-                return {...defaults, ...saved, seedVersion:1, units:[...migrated,...custom], tenors:defaults.tenors};
-            } catch { return {...defaults, seedVersion:1}; }
+                return { ...defaults, ...saved, seedVersion: 1, units: [...migrated, ...custom], tenors: defaults.tenors };
+            } catch {
+                return { ...defaults, seedVersion: 1 };
+            }
         };
+
         let data = loadData();
         let vehicles = data.units;
         let tenors = data.tenors;
         let currentCategory = 'Semua';
         let selectedVariants = {};
+        let currentSimulationSummary = '';
+        let currentWaUrl = '#';
+        let copyTimer = null;
 
         // Elemen DOM
         const elGrid = document.getElementById('catalogGrid');
@@ -240,184 +342,495 @@
         const elDp = document.getElementById('inputDp');
         const elTenorContainer = document.getElementById('tenorButtons');
         const elTenorInput = document.getElementById('inputTenor');
-        
+        const elSearch = document.getElementById('catalogSearch');
+        const elCategory = document.getElementById('catalogCategory');
+        const elCount = document.getElementById('catalogCount');
+        const elResetFilter = document.getElementById('resetFilterBtn');
+
         const resHutang = document.getElementById('resHutang');
         const resAngsuran = document.getElementById('resAngsuran');
-        
+
         const fabWA = document.getElementById('fabWA');
+        const navWaBtn = document.getElementById('navWaBtn');
+        const mobileWaBtn = document.getElementById('mobileWaBtn');
+        const footerWaBtn = document.getElementById('footerWaBtn');
         const btnKirimWa = document.getElementById('btnKirimWa');
+        const btnSalinSimulasi = document.getElementById('btnSalinSimulasi');
+        const elCopyFeedback = document.getElementById('copyFeedback');
+        const elCopyFallbackBox = document.getElementById('copyFallbackBox');
+        const elWaDefaultNotice = document.getElementById('waDefaultNotice');
+
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenuDrawer = document.getElementById('mobileMenuDrawer');
+        const mobileMenuIcon = document.getElementById('mobileMenuIcon');
 
         // Utilities Format
-        const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
-        const parseRp = (str) => parseInt(str.replace(/[^0-9]/g, '')) || 0;
-        
-        // Inisialisasi Tampilan
-        const init = () => {
-            document.querySelector('h1').textContent = data.heroTitle || defaults.heroTitle;
-            document.querySelector('h1').nextElementSibling.textContent = data.heroSubtitle || defaults.heroSubtitle;
-            document.querySelector('nav .font-extrabold').textContent = data.dealerName || defaults.dealerName;
-            document.title = `${data.dealerName || defaults.dealerName} | Katalog Motor Honda`;
-            renderCatalog();
-            renderCalculator();
+        const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(num) || 0);
+        const parseRp = (str) => parseInt(String(str || '').replace(/[^0-9]/g, ''), 10) || 0;
+
+        const trackMetric = (field) => {
+            try {
+                const metrics = JSON.parse(localStorage.getItem(METRICS_KEY) || '{}');
+                metrics[field] = (Number(metrics[field]) || 0) + 1;
+                metrics.lastInteractionAt = new Date().toISOString();
+                localStorage.setItem(METRICS_KEY, JSON.stringify(metrics));
+            } catch { /* ignore quota or private mode errors */ }
+        };
+
+        const setMobileMenuOpen = (isOpen) => {
+            mobileMenuDrawer.classList.toggle('hidden', !isOpen);
+            mobileMenuBtn.setAttribute('aria-expanded', String(isOpen));
+            mobileMenuBtn.setAttribute('aria-label', isOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi');
+            mobileMenuIcon.className = isOpen ? 'fa-solid fa-xmark text-2xl' : 'fa-solid fa-bars text-2xl';
+        };
+
+        const renderBrandAndHero = () => {
+            const dealerName = data.dealerName || defaults.dealerName;
+            const waNumber = normalizeWhatsapp(data.whatsapp || defaults.whatsapp);
+            const isDefaultWa = waNumber === DEFAULT_WHATSAPP;
+            const generalWaUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(`Halo ${dealerName}, saya ingin bertanya mengenai pricelist dan kredit motor Honda.`)}`;
+
+            document.getElementById('heroTitle').textContent = data.heroTitle || defaults.heroTitle;
+            document.getElementById('heroSubtitle').textContent = data.heroSubtitle || defaults.heroSubtitle;
+
+            const navBrand = document.getElementById('navBrand');
+            if (dealerName === 'AutoDealer') {
+                navBrand.innerHTML = 'Auto<span class="text-brand">Dealer</span>';
+            } else {
+                navBrand.textContent = dealerName;
+            }
+            document.title = `${dealerName} | Katalog Motor Honda`;
+
+            [navWaBtn, mobileWaBtn, footerWaBtn].forEach(el => {
+                if (!el) return;
+                el.href = generalWaUrl;
+                el.target = '_blank';
+                el.rel = 'noopener noreferrer';
+            });
+
+            document.getElementById('footerDealerName').textContent = dealerName;
+            document.getElementById('footerWaLabel').textContent = isDefaultWa
+                ? `WhatsApp: +${waNumber} (Default Demo — belum diubah admin)`
+                : `WhatsApp Resmi: +${waNumber}`;
+            elWaDefaultNotice.classList.toggle('hidden', !isDefaultWa);
         };
 
         const categoryOf = (vehicle) => vehicle.category || (/cub|revo|supra/i.test(vehicle.name) ? 'Cub' : /sport|cbr|crf|cb150|sonic/i.test(vehicle.name) ? 'Sport' : /ev|icon e|cuv e/i.test(vehicle.name) ? 'EV' : 'Matic');
-        const renderCatalog = () => {
+
+        const renderCatalog = ({ forceCalculatorRefresh = false } = {}) => {
             vehicles = data.units || [];
             tenors = data.tenors || [];
+
+            const previousSelectedId = Number(elSelect.dataset.selectedId || vehicles[Number(elSelect.value)]?.id || 0);
+            const previousDp = Number(elDp.value || 0);
+            const previousTenor = Number(elTenorInput.value || 0);
+
+            const query = (elSearch?.value || '').trim().toLowerCase();
+            const hasActiveFilter = Boolean(query) || currentCategory !== 'Semua';
+            const filtered = vehicles
+                .map((v, idx) => ({ v, idx }))
+                .filter(({ v }) => (currentCategory === 'Semua' || categoryOf(v) === currentCategory) && v.name.toLowerCase().includes(query));
+
             elGrid.innerHTML = '';
             elSelect.innerHTML = '';
-            const filtered = vehicles.map((v,idx)=>({v,idx})).filter(({v}) => (currentCategory === 'Semua' || categoryOf(v) === currentCategory) && v.name.toLowerCase().includes((document.getElementById('catalogSearch')?.value || '').toLowerCase()));
-            filtered.forEach(({v,idx}) => {
+
+            if (elCount) {
+                elCount.textContent = vehicles.length
+                    ? `Menampilkan ${filtered.length} dari ${vehicles.length} unit`
+                    : 'Belum ada unit di katalog';
+            }
+            if (elResetFilter) {
+                elResetFilter.classList.toggle('hidden', !hasActiveFilter);
+            }
+
+            if (!vehicles.length) {
+                elGrid.innerHTML = '<p class="col-span-full py-12 text-center text-slate-500">Katalog belum memiliki unit.</p>';
+                elSelect.innerHTML = '<option value="">Belum ada unit tersedia</option>';
+                elSelect.value = '';
+                elSelect.dataset.selectedId = '';
+                setDefaultDp(null);
+                updateKalkulator();
+                return;
+            }
+
+            if (!filtered.length) {
+                elGrid.innerHTML = '<div class="col-span-full py-12 text-center text-slate-500"><p class="font-semibold text-slate-700">Motor tidak ditemukan.</p><p class="text-xs mt-1">Coba kata kunci lain atau ubah filter tipe kendaraan.</p></div>';
+                elSelect.innerHTML = '<option value="">Tidak ada unit yang sesuai filter</option>';
+                elSelect.value = '';
+                elSelect.dataset.selectedId = '';
+                setDefaultDp(null);
+                updateKalkulator();
+                return;
+            }
+
+            filtered.forEach(({ v, idx }) => {
                 const card = document.createElement('div');
-                card.className = "group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col";
+                card.className = 'group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col';
                 const variants = v.variants || [];
-                const chosen = variants[selectedVariants[v.id] || 0];
-                const image = chosen?.img || v.img;
+                const activeVariantIndex = selectedVariants[v.id] || 0;
+                const chosen = variants[activeVariantIndex];
+                const image = sanitizeImageUrl(chosen?.img || v.img);
+                const safeName = escapeHtml(v.name);
+                const safeAlt = escapeHtml(chosen ? `${v.name} - ${chosen.name}` : v.name);
+                const safeCategory = escapeHtml(categoryOf(v));
+                const variantButtons = variants.map((variant, n) => {
+                    const safeVariantName = escapeHtml(variant.name);
+                    const safeColor = escapeHtml(variant.color || '#cc0000');
+                    return `<button type="button" aria-label="Warna ${safeVariantName}" title="${safeVariantName}" onclick="pilihWarna(${Number(v.id)},${n},this)" class="w-6 h-6 rounded-full border-2 ${n === activeVariantIndex ? 'border-slate-900' : 'border-white shadow'}" style="background:${safeColor}"></button>`;
+                }).join('');
+
                 card.innerHTML = `
                     <div class="relative overflow-hidden bg-[#f5f5f5] aspect-[1.35/1] flex items-center justify-center p-5">
-                        <span class="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">${categoryOf(v)}</span>
-                        <img src="${image}" alt="${v.name}${chosen ? ' - ' + chosen.name : ''}" class="catalog-photo w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
+                        <span class="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">${safeCategory}</span>
+                        <img src="${escapeHtml(image)}" alt="${safeAlt}" class="catalog-photo w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
                     </div>
                     <div class="p-5 flex flex-col flex-1">
-                        <h3 class="text-lg font-extrabold text-slate-900">${v.name}</h3>
-                        <p class="mt-1 text-xs text-slate-500">Harga OTR mulai</p><p class="text-base text-brand font-extrabold mb-3">${formatRp(v.price)}</p>
-                        <div class="flex gap-2 min-h-7 mb-4">${variants.map((variant,n)=>`<button type="button" aria-label="Warna ${variant.name}" title="${variant.name}" onclick="pilihWarna(${v.id},${n},this)" class="w-6 h-6 rounded-full border-2 ${n===(selectedVariants[v.id]||0)?'border-slate-900':'border-white shadow'}" style="background:${variant.color||'#cc0000'}"></button>`).join('')}</div>
-                        <button onclick="pilihMotor(${idx})" class="mt-auto w-full bg-brand hover:bg-brand-hover text-white text-sm font-bold py-3 rounded-xl transition-colors">Lihat simulasi <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                        <h3 class="text-lg font-extrabold text-slate-900">${safeName}</h3>
+                        <p class="mt-1 text-xs text-slate-500">Harga OTR mulai</p>
+                        <p class="text-base text-brand font-extrabold mb-3">${formatRp(v.price)}</p>
+                        <div class="flex gap-2 min-h-7 mb-4">${variantButtons}</div>
+                        <button type="button" onclick="pilihMotor(${idx})" class="mt-auto w-full bg-brand hover:bg-brand-hover text-white text-sm font-bold py-3 rounded-xl transition-colors">Lihat simulasi <i class="fa-solid fa-arrow-right ml-1"></i></button>
                     </div>
                 `;
                 elGrid.appendChild(card);
 
-                // Option Dropdown
                 const option = document.createElement('option');
-                option.value = idx;
+                option.value = String(idx);
                 option.text = v.name;
                 elSelect.appendChild(option);
             });
-            if (!filtered.length) elGrid.innerHTML = '<p class="col-span-full py-12 text-center text-slate-500">Motor tidak ditemukan.</p>';
-            if (!vehicles.length) { elGrid.innerHTML = '<p class="col-span-full py-12 text-center text-slate-500">Katalog belum memiliki unit.</p>'; return; }
-            elSelect.value = String(Math.max(0, vehicles.findIndex(v => v.id === Number(elSelect.dataset.selectedId))));
+
+            const preserved = filtered.find(({ v }) => v.id === previousSelectedId);
+            const target = preserved || filtered[0];
+            elSelect.value = String(target.idx);
+            elSelect.dataset.selectedId = String(target.v.id);
+
+            const unitChanged = target.v.id !== previousSelectedId;
+            if (forceCalculatorRefresh || unitChanged || !elDp.options.length) {
+                setDefaultDp(target.idx, {
+                    preferredDp: preserved && !forceCalculatorRefresh ? previousDp : null,
+                    preferredTenor: preserved && !forceCalculatorRefresh ? previousTenor : null
+                });
+            }
+            updateKalkulator();
         };
 
-        const pilihWarna = (id, index, button) => {
+        window.pilihWarna = (id, index, button) => {
+            const unit = vehicles.find(v => v.id === id);
+            const variant = unit?.variants?.[index];
+            if (!unit || !variant) return;
             selectedVariants[id] = index;
-            const unit = vehicles.find(v => v.id === id), img = unit?.variants?.[index]?.img || unit?.img;
-            const card = button.closest('.group');
-            card.querySelector('.catalog-photo').src = img;
-            card.querySelector('.catalog-photo').alt = `${unit.name} - ${unit.variants[index].name}`;
-            card.querySelectorAll('[aria-label^="Warna "]').forEach((b,n) => b.className = `w-6 h-6 rounded-full border-2 ${n===index?'border-slate-900':'border-white shadow'}`);
-        };
-
-        const renderCalculator = () => {
-            elTenorContainer.innerHTML = '';
-            if (!vehicles.length) return;
-            tenors.forEach(t => {
-                const btn = document.createElement('button'); btn.type='button';
-                btn.className='tenor-btn w-full border-2 border-gray-200 text-slate-600 bg-white py-2 md:py-2.5 rounded-xl text-xs font-bold transition-all';
-                btn.innerText=t; btn.onclick=()=>setTenor(t,btn); elTenorContainer.appendChild(btn);
-            });
-            const preferred = tenors.includes(Number(elTenorInput.value)) ? Number(elTenorInput.value) : tenors[tenors.length-1];
-            setTenor(preferred, [...elTenorContainer.children].find(b=>Number(b.innerText)===preferred));
-            setDefaultDp(0); updateKalkulator();
-        };
-
-        const refreshFromStorage = () => {
-            try { data = {...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')}; } catch { data = defaults; }
-            document.querySelector('h1').textContent = data.heroTitle || defaults.heroTitle;
-            document.querySelector('h1').nextElementSibling.textContent = data.heroSubtitle || defaults.heroSubtitle;
-            document.querySelector('nav .font-extrabold').textContent = data.dealerName || defaults.dealerName;
-            document.title = `${data.dealerName || defaults.dealerName} | Katalog Motor Honda`;
-            renderCatalog(); renderCalculator();
+            const img = sanitizeImageUrl(variant.img || unit.img);
+            const card = button?.closest('.group');
+            if (card) {
+                const photo = card.querySelector('.catalog-photo');
+                if (photo) {
+                    photo.src = img;
+                    photo.alt = `${unit.name} - ${variant.name}`;
+                }
+                card.querySelectorAll('[aria-label^="Warna "]').forEach((b, n) => {
+                    b.className = `w-6 h-6 rounded-full border-2 ${n === index ? 'border-slate-900' : 'border-white shadow'}`;
+                });
+            }
+            if (Number(elSelect.dataset.selectedId) === id) {
+                updateKalkulator();
+            }
         };
 
         // Fungsi klik "Simulasi" dari Katalog
         window.pilihMotor = (idx) => {
-            elSelect.value = idx;
+            const vehicle = vehicles[idx];
+            if (!vehicle) return;
+            elSelect.value = String(idx);
+            elSelect.dataset.selectedId = String(vehicle.id);
             setDefaultDp(idx);
             updateKalkulator();
-            
-            // Animasi scroll halus ke kalkulator (sangat berguna di Mobile)
+
             const panel = document.getElementById('calculator-panel');
             panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            
-            // Efek highlight ring di dropdown
+
             elSelect.classList.add('ring-4', 'ring-brand/30', 'border-brand');
             setTimeout(() => elSelect.classList.remove('ring-4', 'ring-brand/30', 'border-brand'), 1000);
         };
 
         // Set Tenor Button State
         const setTenor = (val, btnEl) => {
-            elTenorInput.value = val;
-            
-            // Reset semua tombol tenor
+            elTenorInput.value = val ? String(val) : '';
+
             document.querySelectorAll('.tenor-btn').forEach(b => {
                 b.classList.remove('bg-brand', 'text-white', 'border-brand', 'shadow-md', 'shadow-red-200');
                 b.classList.add('bg-white', 'text-slate-600', 'border-gray-200');
             });
 
-            // Aktifkan tombol terpilih
-            btnEl.classList.remove('bg-white', 'text-slate-600', 'border-gray-200');
-            btnEl.classList.add('bg-brand', 'text-white', 'border-brand', 'shadow-md', 'shadow-red-200');
-            
+            if (btnEl) {
+                btnEl.classList.remove('bg-white', 'text-slate-600', 'border-gray-200');
+                btnEl.classList.add('bg-brand', 'text-white', 'border-brand', 'shadow-md', 'shadow-red-200');
+            }
+
             updateKalkulator();
         };
 
-        // Set DP otomatis 10% saat ganti motor
-        const setDefaultDp = (idx) => {
-            const vehicle = vehicles[idx];
-            const plans = vehicle.downPayments || [];
-            elDp.innerHTML = plans.map(plan => `<option value="${plan.amount}">${formatRp(plan.amount)}</option>`).join('');
-            elDp.value = plans[0]?.amount || '';
-            const supported = [...new Set(plans.flatMap(plan => Object.keys(plan.payments || {}).map(Number)))].sort((a,b)=>a-b);
+        // Set DP dan Tenor yang tersedia sesuai skema unit
+        const setDefaultDp = (idx, { preferredDp = null, preferredTenor = null } = {}) => {
+            const vehicle = (idx !== null && idx !== undefined && idx !== '') ? vehicles[Number(idx)] : null;
+            if (!vehicle) {
+                elDp.innerHTML = '<option value="">Tidak ada unit</option>';
+                elDp.value = '';
+                elTenorContainer.innerHTML = '';
+                elTenorInput.value = '';
+                return;
+            }
+
+            const plans = Array.isArray(vehicle.downPayments) ? vehicle.downPayments : [];
+            if (!plans.length) {
+                elDp.innerHTML = '<option value="">Belum ada skema DP</option>';
+                elDp.value = '';
+                elTenorContainer.innerHTML = '<p class="col-span-5 text-xs text-slate-400">Belum ada tenor tersedia.</p>';
+                elTenorInput.value = '';
+                return;
+            }
+
+            elDp.innerHTML = plans.map(plan => `<option value="${Number(plan.amount)}">${formatRp(plan.amount)}</option>`).join('');
+            const matchedDp = preferredDp && plans.some(p => Number(p.amount) === Number(preferredDp));
+            elDp.value = String(matchedDp ? preferredDp : plans[0].amount);
+
+            const supported = [...new Set(plans.flatMap(plan => Object.keys(plan.payments || {}).map(Number).filter(n => n > 0)))].sort((a, b) => a - b);
             elTenorContainer.innerHTML = '';
+            if (!supported.length) {
+                elTenorContainer.innerHTML = '<p class="col-span-5 text-xs text-slate-400">Belum ada tenor tersedia.</p>';
+                elTenorInput.value = '';
+                return;
+            }
+
             supported.forEach(t => {
-                const btn = document.createElement('button'); btn.type='button';
-                btn.className='tenor-btn w-full border-2 border-gray-200 text-slate-600 bg-white py-2 md:py-2.5 rounded-xl text-xs font-bold transition-all';
-                btn.innerText=t; btn.onclick=()=>setTenor(t,btn); elTenorContainer.appendChild(btn);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'tenor-btn w-full border-2 border-gray-200 text-slate-600 bg-white py-2 md:py-2.5 rounded-xl text-xs font-bold transition-all';
+                btn.innerText = String(t);
+                btn.onclick = () => setTenor(t, btn);
+                elTenorContainer.appendChild(btn);
             });
-            const selectedTenor = supported.includes(Number(elTenorInput.value)) ? Number(elTenorInput.value) : (supported.includes(35) ? 35 : supported.at(-1));
-            if (selectedTenor) setTenor(selectedTenor, [...elTenorContainer.children].find(b => Number(b.innerText) === selectedTenor));
+
+            const candidateTenor = Number(preferredTenor || elTenorInput.value);
+            const selectedTenor = supported.includes(candidateTenor)
+                ? candidateTenor
+                : (supported.includes(35) ? 35 : supported[supported.length - 1]);
+            const targetBtn = [...elTenorContainer.children].find(b => Number(b.innerText) === selectedTenor);
+            setTenor(selectedTenor, targetBtn);
         };
 
         // Logika Utama Kalkulator
         const updateKalkulator = () => {
-            const motor = vehicles[elSelect.value];
-            const otr = motor.price;
-            let dp = parseRp(elDp.value);
-            const tenor = parseInt(elTenorInput.value);
+            if (elCopyFallbackBox) elCopyFallbackBox.classList.add('hidden');
+            const selectedIdx = elSelect.value;
+            const motor = selectedIdx !== '' ? vehicles[Number(selectedIdx)] : null;
+
+            if (!motor) {
+                elOtr.innerText = formatRp(0);
+                resHutang.innerText = formatRp(0);
+                resAngsuran.innerText = 'Unit tidak tersedia';
+                currentSimulationSummary = '';
+                currentWaUrl = '#';
+                btnKirimWa.disabled = true;
+                btnSalinSimulasi.disabled = true;
+                fabWA.href = navWaBtn.href || '#wa';
+                return;
+            }
+
+            btnKirimWa.disabled = false;
+            btnSalinSimulasi.disabled = false;
+
+            const otr = Number(motor.price) || 0;
+            const dp = parseRp(elDp.value);
+            const tenor = parseInt(elTenorInput.value, 10) || 0;
 
             elOtr.innerText = formatRp(otr);
-            
-            const selectedPlan = (motor.downPayments || []).find(plan => Number(plan.amount) === dp);
             elDp.classList.remove('border-red-400', 'bg-red-50');
 
+            const plans = Array.isArray(motor.downPayments) ? motor.downPayments : [];
+            const selectedPlan = plans.find(plan => Number(plan.amount) === dp);
+
             // Cicilan berasal dari skema yang dimasukkan admin, tanpa perhitungan bunga otomatis.
-            const pokokHutang = otr - dp;
-            const angsuran = Number(selectedPlan?.payments?.[tenor] || 0);
+            const pokokHutang = Math.max(0, otr - dp);
+            const angsuran = tenor ? Number(selectedPlan?.payments?.[tenor] || 0) : 0;
             const valid = pokokHutang > 0 && angsuran > 0;
 
-            // Update DOM
-            resHutang.innerText = formatRp(pokokHutang > 0 ? pokokHutang : 0);
+            resHutang.innerText = formatRp(pokokHutang);
             resAngsuran.innerText = valid ? formatRp(angsuran) : (angsuran ? 'Periksa DP minimum' : 'Hubungi admin');
 
-            // Siapkan text WhatsApp
-            const textWa = `Halo Admin,\n\nSaya tertarik dengan penawaran kredit berikut:\n\n*Kendaraan:* ${motor.name}\n*Harga OTR:* ${formatRp(otr)}\n*Uang Muka:* ${formatRp(dp)}\n*Tenor:* ${tenor} Bulan\n*Angsuran sesuai skema:* ${angsuran ? formatRp(angsuran) + ' / bulan' : 'Mohon info skema yang tersedia'}\n\nMohon informasi persyaratannya. Terima kasih.`;
-            const waUrl = `https://wa.me/${String(data.whatsapp || defaults.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(textWa)}`;
-            
-            fabWA.href = waUrl;
-            btnKirimWa.onclick = () => window.open(waUrl, '_blank');
+            const variants = motor.variants || [];
+            const chosenVariant = variants[selectedVariants[motor.id] || 0];
+            const dealerName = data.dealerName || defaults.dealerName;
+            const waNumber = normalizeWhatsapp(data.whatsapp || defaults.whatsapp);
+
+            const colorLineWa = chosenVariant ? `\n*Warna:* ${chosenVariant.name}` : '';
+            const colorLineCopy = chosenVariant ? `\nWarna: ${chosenVariant.name}` : '';
+            const angsuranText = valid
+                ? `${formatRp(angsuran)} / bulan`
+                : 'Mohon info skema yang tersedia';
+
+            const textWa = `Halo Admin ${dealerName},\n\nSaya tertarik dengan penawaran kredit berikut:\n\n*Kendaraan:* ${motor.name}${colorLineWa}\n*Harga OTR:* ${formatRp(otr)}\n*Uang Muka:* ${dp ? formatRp(dp) : '-'}\n*Tenor:* ${tenor ? `${tenor} Bulan` : '-'}\n*Angsuran sesuai skema:* ${angsuranText}\n\nMohon informasi persyaratannya. Terima kasih.`;
+
+            currentSimulationSummary = [
+                `Simulasi Kredit ${dealerName}`,
+                `Kendaraan: ${motor.name}${colorLineCopy}`,
+                `Harga OTR: ${formatRp(otr)}`,
+                `Uang Muka: ${dp ? formatRp(dp) : '-'}`,
+                `Pokok Hutang: ${formatRp(pokokHutang)}`,
+                `Tenor: ${tenor ? `${tenor} Bulan` : '-'}`,
+                `Angsuran/Bulan: ${angsuranText}`
+            ].join('\n');
+
+            currentWaUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(textWa)}`;
+            fabWA.href = currentWaUrl;
+        };
+
+        const copySimulation = async () => {
+            if (!currentSimulationSummary) return;
+            let copied = false;
+            try {
+                if (navigator.clipboard && window.isSecureContext) {
+                    await navigator.clipboard.writeText(currentSimulationSummary);
+                    copied = true;
+                }
+            } catch {
+                copied = false;
+            }
+            if (!copied) {
+                try {
+                    const helper = document.createElement('textarea');
+                    helper.value = currentSimulationSummary;
+                    helper.setAttribute('readonly', '');
+                    helper.style.position = 'fixed';
+                    helper.style.opacity = '0';
+                    document.body.appendChild(helper);
+                    helper.select();
+                    copied = document.execCommand('copy');
+                    helper.remove();
+                } catch {
+                    copied = false;
+                }
+            }
+            trackMetric('copyClicks');
+            elCopyFeedback.classList.remove('hidden', 'text-emerald-700', 'bg-emerald-50', 'border-emerald-200', 'text-amber-800', 'bg-amber-50', 'border-amber-200');
+            if (copied) {
+                elCopyFallbackBox.classList.add('hidden');
+                elCopyFeedback.textContent = 'Ringkasan simulasi berhasil disalin ke clipboard!';
+                elCopyFeedback.classList.add('text-emerald-700', 'bg-emerald-50', 'border-emerald-200');
+            } else {
+                elCopyFallbackBox.value = currentSimulationSummary;
+                elCopyFallbackBox.classList.remove('hidden');
+                elCopyFallbackBox.focus();
+                elCopyFallbackBox.select();
+                elCopyFeedback.textContent = 'Browser memblokir salin otomatis. Salin manual teks di kotak bawah ini:';
+                elCopyFeedback.classList.add('text-amber-800', 'bg-amber-50', 'border-amber-200');
+            }
+            clearTimeout(copyTimer);
+            copyTimer = setTimeout(() => elCopyFeedback.classList.add('hidden'), 3500);
+        };
+
+        const refreshFromStorage = () => {
+            data = loadData();
+            renderBrandAndHero();
+            renderCatalog({ forceCalculatorRefresh: true });
+        };
+
+        const syncFromGasIfConfigured = async () => {
+            const endpoint = resolveGasEndpoint();
+            if (!endpoint) return;
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 8000);
+            try {
+                const url = new URL(endpoint);
+                url.searchParams.set('action', 'getCatalog');
+                const response = await fetch(url.toString(), { method: 'GET', cache: 'no-store', signal: controller.signal });
+                if (!response.ok) return;
+                const payload = await response.json();
+                if (!payload || payload.ok === false || payload.empty) return;
+                const remote = payload.data || payload;
+                if (!Array.isArray(remote.units) || !remote.units.length) return;
+
+                data = {
+                    ...defaults,
+                    ...data,
+                    dealerName: remote.dealerName || data.dealerName,
+                    whatsapp: remote.whatsapp ? normalizeWhatsapp(remote.whatsapp) : data.whatsapp,
+                    heroTitle: remote.heroTitle || data.heroTitle,
+                    heroSubtitle: remote.heroSubtitle || data.heroSubtitle,
+                    tenors: Array.isArray(remote.tenors) && remote.tenors.length ? remote.tenors : data.tenors,
+                    units: remote.units,
+                    seedVersion: 1,
+                    gasSyncedAt: remote.updatedAt || new Date().toISOString()
+                };
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                } catch { /* ignore storage quota warning on visitor browser */ }
+                renderBrandAndHero();
+                renderCatalog({ forceCalculatorRefresh: false });
+            } catch (err) {
+                console.warn('Sinkronisasi GAS dilewati (menggunakan cache lokal):', err?.message || err);
+            } finally {
+                clearTimeout(timer);
+            }
+        };
+
+        const init = () => {
+            renderBrandAndHero();
+            renderCatalog({ forceCalculatorRefresh: true });
+            syncFromGasIfConfigured();
         };
 
         // Event Listeners
         elSelect.addEventListener('change', (e) => {
-            setDefaultDp(e.target.value);
+            const idx = e.target.value;
+            const vehicle = idx !== '' ? vehicles[Number(idx)] : null;
+            elSelect.dataset.selectedId = vehicle ? String(vehicle.id) : '';
+            setDefaultDp(idx);
             updateKalkulator();
         });
 
         elDp.addEventListener('change', updateKalkulator);
-        document.getElementById('catalogSearch').addEventListener('input', renderCatalog);
-        document.getElementById('catalogCategory').addEventListener('change', event => { currentCategory = event.target.value; renderCatalog(); });
-        window.addEventListener('storage', event => { if (event.key === STORAGE_KEY) refreshFromStorage(); });
+        elSearch.addEventListener('input', () => renderCatalog({ forceCalculatorRefresh: false }));
+        elCategory.addEventListener('change', (event) => {
+            currentCategory = event.target.value;
+            renderCatalog({ forceCalculatorRefresh: false });
+        });
+        elResetFilter.addEventListener('click', () => {
+            elSearch.value = '';
+            currentCategory = 'Semua';
+            elCategory.value = 'Semua';
+            renderCatalog({ forceCalculatorRefresh: false });
+        });
+
+        btnKirimWa.addEventListener('click', () => {
+            if (currentWaUrl === '#') return;
+            trackMetric('waClicks');
+            window.open(currentWaUrl, '_blank', 'noopener,noreferrer');
+        });
+        btnSalinSimulasi.addEventListener('click', copySimulation);
+
+        mobileMenuBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const isOpen = mobileMenuDrawer.classList.contains('hidden');
+            setMobileMenuOpen(isOpen);
+        });
+        document.querySelectorAll('.mobile-nav-link').forEach(link => {
+            link.addEventListener('click', () => setMobileMenuOpen(false));
+        });
+        document.addEventListener('click', (event) => {
+            if (!mobileMenuDrawer.classList.contains('hidden') && !mobileMenuDrawer.contains(event.target) && !mobileMenuBtn.contains(event.target)) {
+                setMobileMenuOpen(false);
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !mobileMenuDrawer.classList.contains('hidden')) {
+                setMobileMenuOpen(false);
+            }
+        });
+
+        window.addEventListener('storage', (event) => {
+            if (event.key === STORAGE_KEY) refreshFromStorage();
+        });
 
         // Init App
         window.onload = init;
