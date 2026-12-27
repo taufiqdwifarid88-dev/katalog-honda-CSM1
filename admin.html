@@ -352,13 +352,24 @@
 
     <!-- ================= JAVASCRIPT LOGIC ================= -->
     <script>
-        // Data State (Mocking the data that will eventually live in Google Sheets)
-        let units = [
+        const STORAGE_KEY = 'hondaDealerData';
+        const defaultData = {
+          units: [
             { id: 1, name: "Honda BeAT CBS", price: 18430000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+CBS&font=montserrat" },
-            { id: 2, name: "Honda Vario 125", price: 22550000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Vario+125&font=montserrat" }
-        ];
-        
-        let tenorList = [11, 17, 23, 29, 35];
+            { id: 2, name: "Honda BeAT Deluxe", price: 19300000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+Deluxe&font=montserrat" },
+            { id: 3, name: "Honda Scoopy Fashion", price: 21975000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Scoopy&font=montserrat" },
+            { id: 4, name: "Honda PCX 160 CBS", price: 32670000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=PCX+160&font=montserrat" },
+            { id: 5, name: "Honda Vario 125", price: 22550000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Vario+125&font=montserrat" },
+            { id: 6, name: "Honda ADV 160", price: 36200000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=ADV+160&font=montserrat" }
+          ], tenors: [11, 17, 23, 29, 35], monthlyRates: {11:1.6,17:1.5,23:1.4,29:1.35,35:1.3},
+          minDpPercent: 10, dealerName:'AutoDealer', whatsapp:'6281234567890', heroTitle:'Katalog Pricelist Terbaru',
+          heroSubtitle:'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.'
+        };
+        const loadData = () => { try { return {...defaultData, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')}; } catch { return defaultData; } };
+        let data = loadData();
+        let units = data.units;
+        let tenorList = data.tenors;
+        const persist = () => { data = {...data, units, tenors: tenorList}; localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); };
         
         const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
 
@@ -497,6 +508,7 @@
                     units.unshift(newUnit);
                     showToast('Unit baru ditambahkan!');
                 }
+                persist();
                 closeModal('modalUnit');
                 renderKatalog();
             });
@@ -504,6 +516,7 @@
 
         const deleteUnit = (id) => {
             units = units.filter(u => u.id !== id);
+            persist();
             renderKatalog();
             showToast('Unit berhasil dihapus');
         };
@@ -528,6 +541,9 @@
             const val = parseInt(document.getElementById('newTenorInput').value);
             if(val && !tenorList.includes(val)) {
                 tenorList.push(val);
+                data.monthlyRates = data.monthlyRates || {};
+                data.monthlyRates[val] = Number(document.getElementById('settingBunga').value) || 1.3;
+                persist();
                 document.getElementById('newTenorInput').value = '';
                 renderTenors();
                 showToast(`Tenor ${val} bulan ditambahkan!`);
@@ -538,26 +554,30 @@
 
         const deleteTenor = (val) => {
             tenorList = tenorList.filter(t => t !== val);
+            if (!tenorList.length) { showToast('Minimal satu tenor harus tersedia', 'error'); tenorList = [val]; return; }
+            persist();
             renderTenors();
             showToast(`Tenor ${val} bulan dihapus`);
         };
 
         const saveGlobalKredit = (e) => {
             e.preventDefault();
-            // In real app, send to API here
-            const btn = e.target.querySelector('button[type="submit"]');
-            const orig = btn.innerHTML;
-            withLoading(null, orig, () => {
-                showToast('Parameter Global Kalkulator disimpan!');
-            });
-            // Manual loading UI handling for un-ID'd button
-            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i>`;
-            setTimeout(() => { btn.innerHTML = orig; }, 600);
+            data.minDpPercent = Math.max(0, Math.min(90, Number(document.getElementById('settingMinDp').value) || 10));
+            const rate = Math.max(0, Number(document.getElementById('settingBunga').value) || 0);
+            data.monthlyRates = {...(data.monthlyRates || {})};
+            tenorList.forEach(t => data.monthlyRates[t] = rate);
+            persist();
+            showToast('DP minimum dan bunga bulanan tersimpan. Tarif ini berlaku untuk semua tenor yang aktif.');
         };
 
         // --- WEB & API LOGIC ---
         const saveWebSettings = (e) => {
             e.preventDefault();
+            data.dealerName = document.getElementById('webName').value.trim();
+            data.whatsapp = '62' + document.getElementById('webWa').value.replace(/\D/g, '').replace(/^0+/, '');
+            data.heroTitle = document.getElementById('webHeroTitle').value.trim();
+            data.heroSubtitle = document.getElementById('webHeroSub').value.trim();
+            persist();
             const btn = e.target.querySelector('button[type="submit"]');
             const orig = btn.innerHTML;
             btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Menyimpan...`;
@@ -569,6 +589,7 @@
 
         const saveApiSettings = (e) => {
             e.preventDefault();
+            localStorage.setItem('hondaDealerEndpoint', document.getElementById('apiEndpoint').value.trim());
             const btn = e.target.querySelector('button[type="submit"]');
             btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i>`;
             setTimeout(() => {
@@ -583,12 +604,18 @@
                 showToast('Masukkan URL Endpoint terlebih dahulu', 'error');
                 return;
             }
-            showToast('Menguji koneksi ke server...');
-            setTimeout(() => showToast('Koneksi berhasil! Database siap digunakan.'), 1500);
+            showToast('Endpoint tersimpan di browser. Pengujian server memerlukan Apps Script yang mendukung permintaan GET.');
         };
 
         // Init
         window.onload = () => {
+            document.getElementById('settingMinDp').value = data.minDpPercent || 10;
+            document.getElementById('settingBunga').value = data.monthlyRates?.[35] || 1.3;
+            document.getElementById('webName').value = data.dealerName || 'AutoDealer';
+            document.getElementById('webWa').value = String(data.whatsapp || '').replace(/^62/, '');
+            document.getElementById('webHeroTitle').value = data.heroTitle || defaultData.heroTitle;
+            document.getElementById('webHeroSub').value = data.heroSubtitle || defaultData.heroSubtitle;
+            document.getElementById('apiEndpoint').value = localStorage.getItem('hondaDealerEndpoint') || '';
             renderKatalog();
             renderTenors();
         };

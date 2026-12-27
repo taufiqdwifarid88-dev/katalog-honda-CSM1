@@ -186,19 +186,28 @@
 
     <!-- Javascript Logic -->
     <script>
-        // 1. Data Dummy Kendaraan (Bisa diganti lewat admin nantinya)
-        const vehicles = [
+        const STORAGE_KEY = 'hondaDealerData';
+        const defaults = {
+            units: [
             { id: 1, name: "Honda BeAT CBS", price: 18430000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+CBS&font=montserrat" },
             { id: 2, name: "Honda BeAT Deluxe", price: 19300000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+Deluxe&font=montserrat" },
             { id: 3, name: "Honda Scoopy Fashion", price: 21975000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Scoopy&font=montserrat" },
             { id: 4, name: "Honda PCX 160 CBS", price: 32670000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=PCX+160&font=montserrat" },
             { id: 5, name: "Honda Vario 125", price: 22550000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Vario+125&font=montserrat" },
             { id: 6, name: "Honda ADV 160", price: 36200000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=ADV+160&font=montserrat" }
-        ];
-
-        const tenors = [11, 17, 23, 29, 35];
-        const BUNGA_BULANAN = 0.016; // Asumsi 1.6% bunga flat per bulan
-        const NOMOR_WA = "6281234567890"; // Ganti dengan nomor Admin
+            ],
+            tenors: [11, 17, 23, 29, 35],
+            monthlyRates: { 11: 1.6, 17: 1.5, 23: 1.4, 29: 1.35, 35: 1.3 },
+            minDpPercent: 10,
+            dealerName: 'AutoDealer',
+            whatsapp: '6281234567890',
+            heroTitle: 'Katalog Pricelist Terbaru',
+            heroSubtitle: 'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.'
+        };
+        const loadData = () => { try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; } catch { return defaults; } };
+        let data = loadData();
+        let vehicles = data.units;
+        let tenors = data.tenors;
 
         // Elemen DOM
         const elGrid = document.getElementById('catalogGrid');
@@ -235,6 +244,10 @@
 
         // Inisialisasi Tampilan
         const init = () => {
+            document.querySelector('h1').textContent = data.heroTitle || defaults.heroTitle;
+            document.querySelector('h1').nextElementSibling.textContent = data.heroSubtitle || defaults.heroSubtitle;
+            document.querySelector('nav .font-extrabold').innerHTML = `${data.dealerName || defaults.dealerName}`;
+            const tenor = tenors.includes(35) ? 35 : tenors[tenors.length - 1];
             // Render Katalog
             vehicles.forEach((v, idx) => {
                 // Card UI: Clean & Premium
@@ -272,7 +285,7 @@
             });
 
             // Set state awal
-            setTenor(35, elTenorContainer.lastChild); // Default 35 bln
+            setTenor(tenor, [...elTenorContainer.children].find(b => Number(b.innerText) === tenor));
             setDefaultDp(0); // Set DP 10% untuk motor pertama
             updateKalkulator();
         };
@@ -325,7 +338,8 @@
 
             elOtr.innerText = formatRp(otr);
             
-            const batasMinDp = otr * 0.10;
+            const batasMinDp = otr * (Number(data.minDpPercent || 10) / 100);
+            document.querySelector('.text-brand.bg-brand-light').textContent = `Min. ${data.minDpPercent || 10}%`;
             minDpDisplay.innerText = formatRp(batasMinDp);
 
             // Validasi DP Minimal 10%
@@ -344,7 +358,8 @@
             const pokokHutang = otr - dp;
             
             // Bunga flat = pokok * persentase per bulan * jumlah bulan
-            const totalBunga = pokokHutang * BUNGA_BULANAN * tenor;
+            const rate = Number(data.monthlyRates?.[tenor] ?? 1.6) / 100;
+            const totalBunga = pokokHutang * rate * tenor;
             const totalHutang = pokokHutang + totalBunga;
             
             let angsuran = 0;
@@ -359,7 +374,7 @@
 
             // Siapkan text WhatsApp
             const textWa = `Halo Admin,\n\nSaya tertarik dengan penawaran kredit berikut:\n\n*Kendaraan:* ${motor.name}\n*Harga OTR:* ${formatRp(otr)}\n*Rencana DP:* ${formatRp(dp)}\n*Tenor:* ${tenor} Bulan\n*Estimasi Cicilan:* ${formatRp(angsuran)} / bulan\n\nMohon informasi persyaratannya. Terima kasih.`;
-            const waUrl = `https://wa.me/${NOMOR_WA}?text=${encodeURIComponent(textWa)}`;
+            const waUrl = `https://wa.me/${String(data.whatsapp || defaults.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(textWa)}`;
             
             fabWA.href = waUrl;
             btnKirimWa.onclick = () => window.open(waUrl, '_blank');
