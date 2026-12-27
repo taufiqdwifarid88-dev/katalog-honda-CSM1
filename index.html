@@ -134,16 +134,12 @@
                     <!-- Input DP -->
                     <div>
                         <div class="flex justify-between items-end mb-2">
-                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Uang Muka (DP)</label>
-                            <span class="text-[10px] font-bold text-brand bg-brand-light px-2 py-0.5 rounded-full">Min. 10%</span>
+                            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Uang Muka</label>
+                            <span class="text-[10px] font-bold text-brand bg-brand-light px-2 py-0.5 rounded-full">Pilih sesuai pricelist</span>
                         </div>
                         <div class="relative">
                             <span class="absolute left-4 top-3.5 text-sm font-extrabold text-slate-400">Rp</span>
-                            <input type="text" id="inputDp" class="w-full border-2 border-gray-200 rounded-xl py-3.5 pl-11 pr-4 text-base font-extrabold text-slate-800 focus:border-brand focus:ring-0 outline-none transition-colors" placeholder="Masukkan nominal DP">
-                        </div>
-                        <div id="dpWarning" class="hidden mt-2 flex items-center gap-1.5 text-xs font-bold text-red-500 bg-red-50 p-2 rounded-lg border border-red-100">
-                            <i class="fa-solid fa-circle-exclamation"></i>
-                            <span>DP minimal 10% dari OTR (<span id="minDpDisplay">Rp 0</span>)</span>
+                            <select id="inputDp" class="w-full border-2 border-gray-200 rounded-xl py-3.5 pl-11 pr-4 text-base font-extrabold text-slate-800 focus:border-brand focus:ring-0 outline-none transition-colors bg-white"></select>
                         </div>
                     </div>
 
@@ -189,26 +185,48 @@
         </a>
     </div>
 
+    <script src="credit-seed.js"></script>
     <!-- Javascript Logic -->
     <script>
         const STORAGE_KEY = 'hondaDealerData';
-        const defaults = {
-            units: [
+        const legacyDefaults = [
             { id: 1, name: "Honda BeAT CBS", price: 18430000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+CBS&font=montserrat" },
             { id: 2, name: "Honda BeAT Deluxe", price: 19300000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+Deluxe&font=montserrat" },
             { id: 3, name: "Honda Scoopy Fashion", price: 21975000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Scoopy&font=montserrat" },
             { id: 4, name: "Honda PCX 160 CBS", price: 32670000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=PCX+160&font=montserrat" },
             { id: 5, name: "Honda Vario 125", price: 22550000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Vario+125&font=montserrat" },
             { id: 6, name: "Honda ADV 160", price: 36200000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=ADV+160&font=montserrat" }
-            ],
-            tenors: [11, 17, 23, 29, 35],
+        ];
+        const workbookUnits = window.HONDA_CREDIT_SEED || legacyDefaults;
+        const defaults = {
+            units: workbookUnits,
+            tenors: [...new Set(workbookUnits.flatMap(v => (v.downPayments || []).flatMap(r => Object.keys(r.payments || {}).map(Number))))].sort((a,b)=>a-b),
             minDpPercent: 10,
             dealerName: 'AutoDealer',
             whatsapp: '6281234567890',
             heroTitle: 'Katalog Pricelist Terbaru',
             heroSubtitle: 'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.'
         };
-        const loadData = () => { try { return { ...defaults, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') }; } catch { return defaults; } };
+        const loadData = () => {
+            try {
+                const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+                if (!saved) return {...defaults, seedVersion: 1};
+                if (saved.seedVersion) return {...defaults, ...saved};
+                const legacy = saved.units || [];
+                const migrated = workbookUnits.map(seed => {
+                    const query = seed.name.toLowerCase();
+                    const old = legacy.find(u => query.includes('beat') && /beat/i.test(u.name) && (/deluxe/i.test(query) === /deluxe/i.test(u.name))
+                        || query.includes('scoopy') && /scoopy/i.test(u.name)
+                        || query.includes('pcx') && /pcx/i.test(u.name)
+                        || query.includes('vario 125') && /vario 125/i.test(u.name)
+                        || query.includes('adv 160') && /adv 160/i.test(u.name));
+                    return old ? {...seed, img: old.img || seed.img, variants: old.variants || seed.variants} : seed;
+                });
+                const matchedOld = legacy.filter(u => /beat|scoopy|pcx|vario 125|adv 160/i.test(u.name));
+                const custom = legacy.filter(u => !matchedOld.includes(u));
+                return {...defaults, ...saved, seedVersion:1, units:[...migrated,...custom], tenors:defaults.tenors};
+            } catch { return {...defaults, seedVersion:1}; }
+        };
         let data = loadData();
         let vehicles = data.units;
         let tenors = data.tenors;
@@ -226,8 +244,6 @@
         const resHutang = document.getElementById('resHutang');
         const resAngsuran = document.getElementById('resAngsuran');
         
-        const dpWarning = document.getElementById('dpWarning');
-        const minDpDisplay = document.getElementById('minDpDisplay');
         const fabWA = document.getElementById('fabWA');
         const btnKirimWa = document.getElementById('btnKirimWa');
 
@@ -235,19 +251,6 @@
         const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
         const parseRp = (str) => parseInt(str.replace(/[^0-9]/g, '')) || 0;
         
-        const formatRupiahInput = (angka) => {
-            let number_string = angka.replace(/[^,\d]/g, '').toString(),
-                split = number_string.split(','),
-                sisa = split[0].length % 3,
-                rupiah = split[0].substr(0, sisa),
-                ribuan = split[0].substr(sisa).match(/\d{3}/gi);
-            if(ribuan){
-                let separator = sisa ? '.' : '';
-                rupiah += separator + ribuan.join('.');
-            }
-            return rupiah;
-        };
-
         // Inisialisasi Tampilan
         const init = () => {
             document.querySelector('h1').textContent = data.heroTitle || defaults.heroTitle;
@@ -266,7 +269,6 @@
             elSelect.innerHTML = '';
             const filtered = vehicles.map((v,idx)=>({v,idx})).filter(({v}) => (currentCategory === 'Semua' || categoryOf(v) === currentCategory) && v.name.toLowerCase().includes((document.getElementById('catalogSearch')?.value || '').toLowerCase()));
             filtered.forEach(({v,idx}) => {
-            const tenor = tenors.includes(35) ? 35 : tenors[tenors.length - 1];
                 const card = document.createElement('div');
                 card.className = "group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col";
                 const variants = v.variants || [];
@@ -362,9 +364,19 @@
 
         // Set DP otomatis 10% saat ganti motor
         const setDefaultDp = (idx) => {
-            const otr = vehicles[idx].price;
-            const minDp = Math.ceil((otr * Number(data.minDpPercent || 10) / 100) / 100000) * 100000;
-            elDp.value = formatRupiahInput(minDp.toString());
+            const vehicle = vehicles[idx];
+            const plans = vehicle.downPayments || [];
+            elDp.innerHTML = plans.map(plan => `<option value="${plan.amount}">${formatRp(plan.amount)}</option>`).join('');
+            elDp.value = plans[0]?.amount || '';
+            const supported = [...new Set(plans.flatMap(plan => Object.keys(plan.payments || {}).map(Number)))].sort((a,b)=>a-b);
+            elTenorContainer.innerHTML = '';
+            supported.forEach(t => {
+                const btn = document.createElement('button'); btn.type='button';
+                btn.className='tenor-btn w-full border-2 border-gray-200 text-slate-600 bg-white py-2 md:py-2.5 rounded-xl text-xs font-bold transition-all';
+                btn.innerText=t; btn.onclick=()=>setTenor(t,btn); elTenorContainer.appendChild(btn);
+            });
+            const selectedTenor = supported.includes(Number(elTenorInput.value)) ? Number(elTenorInput.value) : (supported.includes(35) ? 35 : supported.at(-1));
+            if (selectedTenor) setTenor(selectedTenor, [...elTenorContainer.children].find(b => Number(b.innerText) === selectedTenor));
         };
 
         // Logika Utama Kalkulator
@@ -376,33 +388,20 @@
 
             elOtr.innerText = formatRp(otr);
             
-            const batasMinDp = otr * (Number(data.minDpPercent || 10) / 100);
-            document.querySelector('.text-brand.bg-brand-light').textContent = `Min. ${data.minDpPercent || 10}%`;
-            minDpDisplay.innerText = formatRp(batasMinDp);
-
-            // Validasi DP Minimal 10%
-            if (dp > 0 && dp < batasMinDp) {
-                dpWarning.classList.remove('hidden');
-                elDp.classList.add('border-red-400', 'bg-red-50');
-            } else {
-                dpWarning.classList.add('hidden');
-                elDp.classList.remove('border-red-400', 'bg-red-50');
-            }
-
-            // Mencegah minus jika input DP aneh
-            if(dp >= otr) dp = otr - 1000000; 
+            const selectedPlan = (motor.downPayments || []).find(plan => Number(plan.amount) === dp);
+            elDp.classList.remove('border-red-400', 'bg-red-50');
 
             // Cicilan berasal dari skema yang dimasukkan admin, tanpa perhitungan bunga otomatis.
             const pokokHutang = otr - dp;
-            const angsuran = Number(data.creditPrices?.[motor.id]?.[tenor] || 0);
-            const valid = pokokHutang > 0 && dp >= batasMinDp && angsuran > 0;
+            const angsuran = Number(selectedPlan?.payments?.[tenor] || 0);
+            const valid = pokokHutang > 0 && angsuran > 0;
 
             // Update DOM
             resHutang.innerText = formatRp(pokokHutang > 0 ? pokokHutang : 0);
             resAngsuran.innerText = valid ? formatRp(angsuran) : (angsuran ? 'Periksa DP minimum' : 'Hubungi admin');
 
             // Siapkan text WhatsApp
-            const textWa = `Halo Admin,\n\nSaya tertarik dengan penawaran kredit berikut:\n\n*Kendaraan:* ${motor.name}\n*Harga OTR:* ${formatRp(otr)}\n*Rencana DP:* ${formatRp(dp)}\n*Tenor:* ${tenor} Bulan\n*Angsuran sesuai skema:* ${angsuran ? formatRp(angsuran) + ' / bulan' : 'Mohon info skema yang tersedia'}\n\nMohon informasi persyaratannya. Terima kasih.`;
+            const textWa = `Halo Admin,\n\nSaya tertarik dengan penawaran kredit berikut:\n\n*Kendaraan:* ${motor.name}\n*Harga OTR:* ${formatRp(otr)}\n*Uang Muka:* ${formatRp(dp)}\n*Tenor:* ${tenor} Bulan\n*Angsuran sesuai skema:* ${angsuran ? formatRp(angsuran) + ' / bulan' : 'Mohon info skema yang tersedia'}\n\nMohon informasi persyaratannya. Terima kasih.`;
             const waUrl = `https://wa.me/${String(data.whatsapp || defaults.whatsapp).replace(/\D/g, '')}?text=${encodeURIComponent(textWa)}`;
             
             fabWA.href = waUrl;
@@ -415,10 +414,7 @@
             updateKalkulator();
         });
 
-        elDp.addEventListener('input', function() {
-            this.value = formatRupiahInput(this.value);
-            updateKalkulator();
-        });
+        elDp.addEventListener('change', updateKalkulator);
         document.getElementById('catalogSearch').addEventListener('input', renderCatalog);
         document.getElementById('catalogCategory').addEventListener('change', event => { currentCategory = event.target.value; renderCatalog(); });
         window.addEventListener('storage', event => { if (event.key === STORAGE_KEY) refreshFromStorage(); });

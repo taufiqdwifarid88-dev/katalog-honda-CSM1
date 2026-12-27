@@ -138,8 +138,8 @@
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4 border-l-4 border-l-red-500">
                         <div class="bg-red-50 text-red-500 p-3 rounded-lg text-xl"><i class="fa-solid fa-percent"></i></div>
                         <div>
-                            <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Min. DP</p>
-                            <h3 class="text-2xl font-black text-slate-800" id="statMinDp">10%</h3>
+                            <p class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Model Pricelist</p>
+                            <h3 class="text-2xl font-black text-slate-800" id="statCreditModels">64</h3>
                         </div>
                     </div>
                     <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex items-center gap-4 border-l-4 border-l-green-500">
@@ -161,7 +161,7 @@
                 <!-- Info Box -->
                 <div class="bg-blue-50 border border-blue-200 rounded-xl p-6 text-blue-800">
                     <h3 class="font-bold mb-2 flex items-center gap-2"><i class="fa-solid fa-circle-info"></i> Selamat Datang</h3>
-                    <p class="text-sm leading-relaxed">Ini adalah panel admin antarmuka Anda. Segala perubahan yang Anda lakukan di sini (Unit, Harga, Tenor, dan Web Copy) akan direkam dan disinkronisasikan ke Google Sheets melalui URL Web App yang telah Anda atur di menu Integrasi.</p>
+                    <p class="text-sm leading-relaxed">Kelola 64 model dan skema kredit dari pricelist. Perubahan tersimpan di browser ini dan halaman katalog pada domain yang sama akan ikut diperbarui.</p>
                 </div>
             </div>
 
@@ -198,56 +198,19 @@
 
             <!-- 3. SKEMA KREDIT VIEW -->
             <div id="view-kredit" class="tab-content space-y-6">
-                <!-- Global Variables -->
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 md:p-6">
-                    <h3 class="text-base font-bold text-slate-800 mb-4 flex items-center gap-2">
-                        <i class="fa-solid fa-sliders text-primary"></i> Parameter Global Kalkulator
-                    </h3>
-                    <form onsubmit="saveGlobalKredit(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
-                        <div>
-                            <label class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Minimal DP (%)</label>
-                            <input type="number" id="settingMinDp" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary focus:ring-1 focus:ring-primary outline-none text-sm" value="10" required>
-                        </div>
-                        <div>
-                            <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white px-4 py-2.5 rounded-lg font-medium text-sm transition-colors">
-                                Simpan Parameter
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="p-5 md:p-6 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                        <div><h3 class="text-base font-bold text-slate-800">Tabel Harga Cicilan</h3><p class="text-xs text-slate-500 mt-1">Isi nominal angsuran per bulan untuk setiap unit dan tenor. Kosongkan jika skema belum tersedia.</p></div>
+                        <div><h3 class="text-base font-bold text-slate-800">Harga Kredit dari Pricelist</h3><p class="text-xs text-slate-500 mt-1">Skema per model memakai nilai Uang Muka dan cicilan sesuai Excel.</p></div>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" onclick="exportCreditCsv()" class="border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-50"><i class="fa-solid fa-download mr-1"></i> Ekspor Excel/CSV</button>
                             <label class="border border-slate-300 rounded-lg px-3 py-2 text-sm font-semibold hover:bg-slate-50 cursor-pointer"><i class="fa-solid fa-upload mr-1"></i> Impor CSV<input id="creditCsvFile" type="file" accept=".csv,text/csv" class="hidden" onchange="importCreditCsv(event)"></label>
                         </div>
                     </div>
+                    <div class="p-4 border-b border-slate-100"><label for="creditUnitSelect" class="text-xs font-bold text-slate-600 mr-2">Pilih model</label><select id="creditUnitSelect" onchange="renderCreditTable()" class="max-w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></select></div>
                     <div class="overflow-x-auto"><table class="min-w-full text-sm"><thead id="creditTableHead" class="bg-slate-50 text-slate-600"></thead><tbody id="creditTableBody" class="divide-y divide-slate-100"></tbody></table></div>
-                    <div class="p-4 flex justify-end"><button type="button" onclick="saveCreditPrices()" class="bg-primary hover:bg-primaryHover text-white px-5 py-2.5 rounded-lg font-bold text-sm"><i class="fa-solid fa-save mr-1"></i> Simpan Harga Kredit</button></div>
+                    <div class="p-4 flex flex-wrap justify-end gap-2"><button type="button" onclick="addCreditRow()" class="border border-slate-300 rounded-lg px-4 py-2.5 font-bold text-sm"><i class="fa-solid fa-plus mr-1"></i>Tambah Uang Muka</button><button type="button" onclick="saveCreditPrices()" class="bg-primary hover:bg-primaryHover text-white px-5 py-2.5 rounded-lg font-bold text-sm"><i class="fa-solid fa-save mr-1"></i> Simpan Harga Kredit</button></div>
                 </div>
 
-                <!-- Tenor Options -->
-                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="p-5 md:p-6 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                        <div>
-                            <h3 class="text-base font-bold text-slate-800">Opsi Tenor (Bulan)</h3>
-                            <p class="text-xs text-slate-500 mt-1">Daftar bulan yang muncul sebagai tombol di kalkulator.</p>
-                        </div>
-                        <div class="flex gap-2 w-full sm:w-auto">
-                            <input type="number" id="newTenorInput" placeholder="Bulan (Cth: 11)" class="flex-1 sm:w-32 p-2 border border-slate-300 rounded-lg text-sm focus:border-primary outline-none">
-                            <button onclick="addTenor()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded-lg font-medium text-sm transition-colors border border-slate-200">
-                                Tambah
-                            </button>
-                        </div>
-                    </div>
-                    <div class="p-5 md:p-6 bg-slate-50">
-                        <div id="tenorListUI" class="flex flex-wrap gap-2">
-                            <!-- Tenor badges injected by JS -->
-                        </div>
-                    </div>
-                </div>
             </div>
 
             <!-- 4. PENGATURAN WEB VIEW -->
@@ -366,26 +329,39 @@
     <!-- Toast Notification Container (Bottom Center for SaaS look) -->
     <div id="toastContainer" class="fixed bottom-6 left-1/2 transform -translate-x-1/2 z-[70] flex flex-col gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
+    <script src="credit-seed.js"></script>
     <!-- ================= JAVASCRIPT LOGIC ================= -->
     <script>
         const STORAGE_KEY = 'hondaDealerData';
+        const legacyUnits = [
+            {id:1,name:'Honda BeAT CBS'},{id:2,name:'Honda BeAT Deluxe'},{id:3,name:'Honda Scoopy Fashion'},
+            {id:4,name:'Honda PCX 160 CBS'},{id:5,name:'Honda Vario 125'},{id:6,name:'Honda ADV 160'}
+        ];
+        const workbookUnits = window.HONDA_CREDIT_SEED || legacyUnits;
+        const defaultTenors = [...new Set(workbookUnits.flatMap(u=>(u.downPayments||[]).flatMap(r=>Object.keys(r.payments||{}).map(Number))))].sort((a,b)=>a-b);
         const defaultData = {
-          units: [
-            { id: 1, name: "Honda BeAT CBS", price: 18430000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+CBS&font=montserrat" },
-            { id: 2, name: "Honda BeAT Deluxe", price: 19300000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=BeAT+Deluxe&font=montserrat" },
-            { id: 3, name: "Honda Scoopy Fashion", price: 21975000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Scoopy&font=montserrat" },
-            { id: 4, name: "Honda PCX 160 CBS", price: 32670000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=PCX+160&font=montserrat" },
-            { id: 5, name: "Honda Vario 125", price: 22550000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=Vario+125&font=montserrat" },
-            { id: 6, name: "Honda ADV 160", price: 36200000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=ADV+160&font=montserrat" }
-          ], tenors: [11, 17, 23, 29, 35], creditPrices: {},
-          minDpPercent: 10, dealerName:'AutoDealer', whatsapp:'6281234567890', heroTitle:'Katalog Pricelist Terbaru',
+          units: workbookUnits, tenors: defaultTenors,
+          seedVersion: 1, dealerName:'AutoDealer', whatsapp:'6281234567890', heroTitle:'Katalog Pricelist Terbaru',
           heroSubtitle:'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.'
         };
-        const loadData = () => { try { return {...defaultData, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}')}; } catch { return defaultData; } };
+        const loadData = () => {
+            try {
+                const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||'null'); if(!saved) return defaultData;
+                if(saved.seedVersion) return {...defaultData,...saved};
+                const legacy=saved.units||[];
+                const migrated=workbookUnits.map(seed=>{
+                    const key=seed.name.toLowerCase();
+                    const old=legacy.find(u=>key.includes('beat')&&/beat/i.test(u.name)&&(/deluxe/i.test(key)===/deluxe/i.test(u.name))||key.includes('scoopy')&&/scoopy/i.test(u.name)||key.includes('pcx')&&/pcx/i.test(u.name)||key.includes('vario 125')&&/vario 125/i.test(u.name)||key.includes('adv 160')&&/adv 160/i.test(u.name));
+                    return old?{...seed,img:old.img||seed.img,variants:old.variants||seed.variants}:seed;
+                });
+                const custom=legacy.filter(u=>!/beat|scoopy|pcx|vario 125|adv 160/i.test(u.name));
+                return {...defaultData,...saved,seedVersion:1,units:[...migrated,...custom],tenors:defaultTenors};
+            } catch { return defaultData; }
+        };
         let data = loadData();
         let units = data.units;
         let tenorList = data.tenors;
-        const persist = () => { data = {...data, units, tenors: tenorList}; localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); };
+        const persist = () => { data = {...data, seedVersion:1, units, tenors: tenorList}; localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); };
         
         const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(num);
 
@@ -575,6 +551,8 @@
                     price: parseFloat(document.getElementById('unitPrice').value),
                     category: document.getElementById('unitCategory').value,
                     img: imageData,
+                    tenors: existing?.tenors || defaultTenors,
+                    downPayments: existing?.downPayments || [],
                     variants: (await Promise.all([...document.querySelectorAll('.variant-row')].map(async row => {
                         const name = row.querySelector('.variant-name').value.trim();
                         const file = row.querySelector('.variant-file').files[0];
@@ -615,80 +593,48 @@
             document.getElementById(modalId).classList.add('hidden');
         };
 
-        // --- KREDIT & TENOR LOGIC ---
-        const renderTenors = () => {
-            const container = document.getElementById('tenorListUI');
-            container.innerHTML = '';
-            tenorList.sort((a,b) => a - b).forEach(t => {
-                const badge = document.createElement('div');
-                badge.className = "bg-white border border-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-sm font-bold flex items-center gap-2 shadow-sm";
-                badge.innerHTML = `${t} Bulan <button onclick="deleteTenor(${t})" class="text-slate-400 hover:text-red-500 ml-1"><i class="fa-solid fa-xmark"></i></button>`;
-                container.appendChild(badge);
-            });
-        };
-
-        const addTenor = () => {
-            const val = parseInt(document.getElementById('newTenorInput').value);
-            if(val && !tenorList.includes(val)) {
-                tenorList.push(val);
-                persist();
-                document.getElementById('newTenorInput').value = '';
-                renderTenors();
-                renderCreditTable();
-                showToast(`Tenor ${val} bulan ditambahkan!`);
-            } else {
-                showToast('Input tidak valid / sudah ada', 'error');
-            }
-        };
-
-        const deleteTenor = (val) => {
-            tenorList = tenorList.filter(t => t !== val);
-            if (!tenorList.length) { showToast('Minimal satu tenor harus tersedia', 'error'); tenorList = [val]; return; }
-            persist();
-            renderTenors();
-            renderCreditTable();
-            showToast(`Tenor ${val} bulan dihapus`);
-        };
-
-        const saveGlobalKredit = (e) => {
-            e.preventDefault();
-            data.minDpPercent = Math.max(0, Math.min(90, Number(document.getElementById('settingMinDp').value) || 10));
-            document.getElementById('statMinDp').textContent = `${data.minDpPercent}%`;
-            persist();
-            showToast('Minimal DP tersimpan.');
-        };
-
+        // --- CREDIT PRICE TABLE ---
         const renderCreditTable = () => {
             const head = document.getElementById('creditTableHead');
             const body = document.getElementById('creditTableBody');
             if (!head || !body) return;
-            head.innerHTML = `<tr><th class="p-3 text-left">Unit</th>${tenorList.map(t => `<th class="p-3 text-left whitespace-nowrap">${t} bln</th>`).join('')}</tr>`;
+            const select=document.getElementById('creditUnitSelect');
+            const selectedId=Number(select.value)||units[0]?.id;
+            select.innerHTML=units.map(u=>`<option value="${u.id}">${u.name}</option>`).join('');
+            if(selectedId) select.value=String(selectedId);
+            const unit=units.find(u=>u.id===Number(select.value));
+            if(!unit){head.innerHTML='';body.innerHTML='<tr><td class="p-4 text-slate-500">Tambahkan unit terlebih dahulu.</td></tr>';return;}
+            const planTenors=unit.tenors?.length ? unit.tenors : defaultTenors;
+            head.innerHTML = `<tr><th class="p-3 text-left whitespace-nowrap">Uang Muka</th>${planTenors.map(t => `<th class="p-3 text-left whitespace-nowrap">${t} bln</th>`).join('')}<th class="p-3">Aksi</th></tr>`;
             body.innerHTML = '';
-            units.forEach(unit => {
-                const tr = document.createElement('tr');
-                tr.innerHTML = `<td class="p-3 font-semibold whitespace-nowrap">${unit.name}<small class="block text-slate-500">${formatRp(unit.price)}</small></td>${tenorList.map(t => `<td class="p-2"><input type="number" min="0" step="1000" data-unit="${unit.id}" data-tenor="${t}" value="${data.creditPrices?.[unit.id]?.[t] || ''}" placeholder="Belum diisi" class="w-36 p-2 border border-slate-300 rounded-lg text-sm"></td>`).join('')}`;
-                body.appendChild(tr);
-            });
+            (unit.downPayments||[]).forEach(plan=>appendCreditRow(body,plan,planTenors));
+        };
+
+        const appendCreditRow = (body, plan={}, planTenors=[]) => {
+            const tr=document.createElement('tr'); tr.className='credit-plan-row';
+            tr.innerHTML=`<td class="p-2"><input type="number" min="0" step="50000" class="credit-dp w-36 p-2 border border-slate-300 rounded-lg" value="${plan.amount||''}" aria-label="Uang Muka"></td>${planTenors.map(t=>`<td class="p-2"><input type="number" min="0" step="1000" data-tenor="${t}" class="credit-payment w-32 p-2 border border-slate-300 rounded-lg" value="${plan.payments?.[t]||''}" aria-label="Angsuran ${t} bulan"></td>`).join('')}<td class="p-2"><button type="button" onclick="this.closest('tr').remove()" class="text-red-500" aria-label="Hapus Uang Muka"><i class="fa-solid fa-trash"></i></button></td>`;
+            body.appendChild(tr);
+        };
+
+        const addCreditRow = () => {
+            const unit=units.find(u=>u.id===Number(document.getElementById('creditUnitSelect').value));
+            if(!unit)return; const tenors=unit.tenors?.length ? unit.tenors : defaultTenors;
+            appendCreditRow(document.getElementById('creditTableBody'),{},tenors);
         };
 
         const saveCreditPrices = () => {
-            data.creditPrices = {...(data.creditPrices || {})};
-            units.forEach(unit => {
-                data.creditPrices[unit.id] = {...(data.creditPrices[unit.id] || {})};
-                tenorList.forEach(tenor => {
-                    const value = Number(document.querySelector(`[data-unit="${unit.id}"][data-tenor="${tenor}"]`)?.value || 0);
-                    if (value > 0) data.creditPrices[unit.id][tenor] = value;
-                    else delete data.creditPrices[unit.id][tenor];
-                });
-            });
+            const unit=units.find(u=>u.id===Number(document.getElementById('creditUnitSelect').value)); if(!unit)return;
+            const tenors=unit.tenors?.length ? unit.tenors : defaultTenors;
+            unit.downPayments=[...document.querySelectorAll('#creditTableBody .credit-plan-row')].map(tr=>({amount:Number(tr.querySelector('.credit-dp').value),payments:Object.fromEntries([...tr.querySelectorAll('.credit-payment')].map(input=>[Number(input.dataset.tenor),Number(input.value)]).filter(([,value])=>value>0))})).filter(p=>p.amount>0&&Object.keys(p.payments).length);
+            unit.downPayments.sort((a,b)=>a.amount-b.amount);
             persist();
             renderCreditTable();
-            showToast('Harga cicilan tersimpan dan langsung dipakai di katalog publik.');
+            showToast('Uang Muka dan skema cicilan tersimpan, lalu diperbarui di katalog publik.');
         };
 
         const exportCreditCsv = () => {
-            const rows = [['unit_id','nama_unit','tenor_bulan','angsuran_per_bulan']];
-            units.forEach(unit => tenorList.forEach(tenor => rows.push([unit.id, unit.name, tenor, data.creditPrices?.[unit.id]?.[tenor] || ''])));
+            const rows = [['unit_id','nama_unit','uang_muka','tenor_bulan','angsuran_per_bulan']];
+            units.forEach(unit=>(unit.downPayments||[]).forEach(plan=>Object.entries(plan.payments||{}).forEach(([tenor,price])=>rows.push([unit.id,unit.name,plan.amount,tenor,price]))));
             const csv = '\uFEFF' + rows.map(row => row.map(value => `"${String(value).replace(/"/g,'""')}"`).join(',')).join('\r\n');
             const link = document.createElement('a');
             link.href = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8'}));
@@ -706,11 +652,12 @@
                     cells.push(value.trim()); return cells;
                 };
                 const header = parse(lines.shift()).map(h => h.toLowerCase());
-                const idCol = header.indexOf('unit_id'), tenorCol = header.indexOf('tenor_bulan'), priceCol = header.indexOf('angsuran_per_bulan');
-                if (idCol < 0 || tenorCol < 0 || priceCol < 0) throw new Error('Kolom harus unit_id, nama_unit, tenor_bulan, angsuran_per_bulan. Ekspor template dulu bila perlu.');
-                const imported = {...(data.creditPrices || {})};
-                lines.forEach(line => { const row = parse(line), id = Number(row[idCol]), tenor = Number(row[tenorCol]), price = Number(String(row[priceCol]).replace(/[^\d]/g,'')); if (id && tenor && units.some(u=>u.id===id) && tenorList.includes(tenor) && price > 0) imported[id] = {...(imported[id]||{}), [tenor]:price}; });
-                data.creditPrices = imported; persist(); renderCreditTable(); showToast('Impor harga kredit selesai. Periksa tabel lalu simpan.');
+                const idCol=header.indexOf('unit_id'),nameCol=header.indexOf('nama_unit'),dpCol=header.indexOf('uang_muka'),tenorCol=header.indexOf('tenor_bulan'),priceCol=header.indexOf('angsuran_per_bulan');
+                if(dpCol<0||tenorCol<0||priceCol<0) throw new Error('Kolom wajib: unit_id, nama_unit, uang_muka, tenor_bulan, angsuran_per_bulan.');
+                let importedRows=0;
+                lines.forEach(line=>{const row=parse(line),id=Number(row[idCol]),name=row[nameCol]?.toLowerCase(),dp=Number(String(row[dpCol]).replace(/[^\d]/g,'')),tenor=Number(row[tenorCol]),price=Number(String(row[priceCol]).replace(/[^\d]/g,''));const unit=units.find(u=>(id&&u.id===id)||(name&&u.name.toLowerCase()===name));if(!unit||!dp||!tenor||!price)return;unit.downPayments=unit.downPayments||[];let plan=unit.downPayments.find(p=>p.amount===dp);if(!plan){plan={amount:dp,payments:{}};unit.downPayments.push(plan);}plan.payments[tenor]=price;importedRows++;});
+                if(!importedRows) throw new Error('Tidak ada baris cocok. Periksa unit_id/nama_unit, Uang Muka, tenor, dan angsuran.');
+                units.forEach(u=>u.downPayments?.sort((a,b)=>a.amount-b.amount));persist();renderCreditTable();showToast(`${importedRows} baris skema berhasil diimpor.`);
             } catch (error) { showToast(error.message || 'File CSV tidak bisa dibaca.', 'error'); }
             event.target.value = '';
         };
@@ -754,15 +701,13 @@
 
         // Init
         window.onload = () => {
-            document.getElementById('settingMinDp').value = data.minDpPercent || 10;
-            document.getElementById('statMinDp').textContent = `${data.minDpPercent || 10}%`;
+            document.getElementById('statCreditModels').textContent = units.filter(u=>u.downPayments?.length).length;
             document.getElementById('webName').value = data.dealerName || 'AutoDealer';
             document.getElementById('webWa').value = String(data.whatsapp || '').replace(/^62/, '');
             document.getElementById('webHeroTitle').value = data.heroTitle || defaultData.heroTitle;
             document.getElementById('webHeroSub').value = data.heroSubtitle || defaultData.heroSubtitle;
             document.getElementById('apiEndpoint').value = localStorage.getItem('hondaDealerEndpoint') || '';
             renderKatalog();
-            renderTenors();
             renderCreditTable();
         };
     </script>
