@@ -1167,7 +1167,7 @@
             const endpoint = resolveGasEndpoint();
             if (!endpoint) return;
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 8000);
+            const timer = setTimeout(() => controller.abort(), 15000);
             try {
                 const url = new URL(endpoint);
                 url.searchParams.set('action', 'getCatalog');
@@ -1178,6 +1178,17 @@
                 const remote = payload.data || payload;
                 if (!Array.isArray(remote.units) || !remote.units.length) return;
 
+                const remoteHasHiddenField = remote.units.some(u => u && Object.prototype.hasOwnProperty.call(u, 'hidden'));
+                const localHiddenById = new Map();
+                if (!remoteHasHiddenField) {
+                    (data.units || []).forEach(u => {
+                        if (u && u.id !== undefined) {
+                            localHiddenById.set(Number(u.id), parseHiddenFlag(u.hidden));
+                        }
+                    });
+                    console.warn('Endpoint GAS belum mengembalikan kolom hidden (Code.gs versi lama); status hidden lokal dipertahankan.');
+                }
+
                 data = {
                     ...defaults,
                     ...data,
@@ -1186,7 +1197,12 @@
                     heroTitle: remote.heroTitle || data.heroTitle,
                     heroSubtitle: remote.heroSubtitle || data.heroSubtitle,
                     tenors: Array.isArray(remote.tenors) && remote.tenors.length ? remote.tenors : data.tenors,
-                    units: remote.units.map(normalizeUnit),
+                    units: remote.units.map(u => {
+                        if (!remoteHasHiddenField && localHiddenById.has(Number(u?.id))) {
+                            return normalizeUnit({ ...u, hidden: localHiddenById.get(Number(u.id)) });
+                        }
+                        return normalizeUnit(u);
+                    }),
                     seedVersion: 1,
                     gasSyncedAt: remote.updatedAt || new Date().toISOString()
                 };

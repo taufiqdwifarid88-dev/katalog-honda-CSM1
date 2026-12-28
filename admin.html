@@ -218,6 +218,10 @@
                 </div>
 
                 <!-- Filter Katalog Admin -->
+                <div id="catalogGasNotice" role="alert" class="hidden rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 flex items-start gap-2.5">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 shrink-0"></i>
+                    <div id="catalogGasNoticeText" class="leading-relaxed"></div>
+                </div>
                 <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                     <input id="adminCatalogSearch" type="search" oninput="renderKatalog()" placeholder="Cari unit di daftar admin..." class="flex-1 bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-primary">
                     <div role="group" aria-label="Filter visibilitas unit" class="inline-flex bg-white border border-slate-200 rounded-lg p-1 gap-1 shrink-0">
@@ -585,11 +589,33 @@
         let units = data.units;
         let tenorList = data.tenors;
         let adminVisibilityFilter = 'all';
+        const togglingUnitIds = new Set();
         let gasState = {
             status: getConfiguredEndpoint() ? 'configured' : 'local',
             detail: getConfiguredEndpoint() ? 'Endpoint tersimpan (belum diuji)' : 'GAS belum dikonfigurasi',
-            lastSyncAt: null
+            lastSyncAt: null,
+            supportsHidden: null
         };
+
+        const setCatalogGasNotice = (message = '') => {
+            const box = document.getElementById('catalogGasNotice');
+            const text = document.getElementById('catalogGasNoticeText');
+            if (!box || !text) return;
+            if (!message) {
+                box.classList.add('hidden');
+                text.textContent = '';
+                return;
+            }
+            text.textContent = message;
+            box.classList.remove('hidden');
+        };
+
+        const isOutdatedHiddenActionError = (err) => {
+            const msg = String(err?.message || '');
+            return /action tidak dikenali/i.test(msg) && /setunithidden/i.test(msg);
+        };
+
+        const OUTDATED_GAS_MESSAGE = 'Endpoint Google Apps Script masih versi lama (belum mendukung kolom hidden). Perbarui kode apps-script/Code.gs di Apps Script, simpan, lalu Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy.';
 
         const estimateStorageUsage = (candidatePayload) => {
             let totalChars = 0;
@@ -689,6 +715,7 @@
                 local: { label: 'Lokal Saja', apiCls: 'text-slate-700', badgeCls: 'bg-slate-200 text-slate-700' },
                 configured: { label: 'GAS Siap', apiCls: 'text-sky-600', badgeCls: 'bg-sky-100 text-sky-700' },
                 connected: { label: 'GAS Terhubung', apiCls: 'text-green-600', badgeCls: 'bg-green-100 text-green-700' },
+                outdated: { label: 'GAS Versi Lama', apiCls: 'text-amber-600', badgeCls: 'bg-amber-100 text-amber-800' },
                 error: { label: 'GAS Gagal', apiCls: 'text-red-600', badgeCls: 'bg-red-100 text-red-700' }
             };
             const current = styles[gasState.status] || styles.local;
@@ -807,10 +834,11 @@
 
             container.appendChild(toast);
 
+            const duration = type === 'success' ? 3400 : 7000;
             setTimeout(() => {
                 toast.classList.replace('toast-enter', 'toast-exit');
                 setTimeout(() => toast.remove(), 300);
-            }, 3400);
+            }, duration);
         };
 
         // --- KATALOG LOGIC ---
@@ -825,25 +853,36 @@
         };
 
         const toggleUnitHidden = async (id) => {
-            const target = units.find(u => u.id === id);
-            if (!target) return;
+            const numericId = Number(id);
+            const target = units.find(u => Number(u.id) === numericId);
+            if (!target || togglingUnitIds.has(numericId)) return;
             const nextHidden = !parseHiddenFlag(target.hidden);
+            togglingUnitIds.add(numericId);
             try {
-                const nextUnits = units.map(u => (u.id === id ? { ...u, hidden: nextHidden } : u));
+                const nextUnits = units.map(u => (Number(u.id) === numericId ? { ...u, hidden: nextHidden } : u));
                 persist(nextUnits);
                 renderKatalog();
                 renderCreditTable();
-                const syncResult = await autoSyncToGas();
+                const syncResult = await syncUnitHiddenToGas(numericId, nextHidden);
                 const actionLabel = nextHidden ? 'disembunyikan dari katalog publik' : 'ditampilkan kembali di katalog publik';
                 if (syncResult.synced) {
+                    setCatalogGasNotice('');
                     showToast(`${target.name} ${actionLabel} & tersinkron ke GAS!`);
+                } else if (syncResult.outdated) {
+                    setCatalogGasNotice(`${target.name} sudah ${actionLabel} secara lokal di browser ini, tetapi belum tersimpan ke Google Sheets. ${OUTDATED_GAS_MESSAGE}`);
+                    showToast(`${target.name} ${actionLabel} (lokal saja). ${OUTDATED_GAS_MESSAGE}`, 'warning');
                 } else if (syncResult.configured) {
+                    setCatalogGasNotice(`${target.name} sudah ${actionLabel} secara lokal, namun sinkronisasi ke Google Sheets gagal: ${syncResult.error}`);
                     showToast(`${target.name} ${actionLabel} (lokal), namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
                 } else {
+                    setCatalogGasNotice('');
                     showToast(`${target.name} ${actionLabel}.`);
                 }
             } catch (err) {
                 showToast(err.message || 'Gagal mengubah visibilitas unit.', 'error');
+            } finally {
+                togglingUnitIds.delete(numericId);
+                renderKatalog();
             }
         };
 
@@ -878,11 +917,12 @@
                     const statusBadge = isHidden
                         ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i class="fa-regular fa-eye-slash"></i> Disembunyikan</span>'
                         : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700"><i class="fa-regular fa-eye"></i> Tampil</span>';
+                    const isBusy = togglingUnitIds.has(Number(u.id));
                     const toggleBtnClass = isHidden
-                        ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors'
-                        : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors';
+                        ? `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors ${isBusy ? 'opacity-60 cursor-wait' : ''}`
+                        : `inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors ${isBusy ? 'opacity-60 cursor-wait' : ''}`;
                     const toggleBtnLabel = isHidden ? 'Tampilkan' : 'Sembunyikan';
-                    const toggleBtnIcon = isHidden ? 'fa-eye' : 'fa-eye-slash';
+                    const toggleBtnIcon = isBusy ? 'fa-solid fa-circle-notch fa-spin' : (isHidden ? 'fa-regular fa-eye' : 'fa-regular fa-eye-slash');
                     tr.innerHTML = `
                         <td class="p-3 w-20">
                             <img src="${safeImg}" alt="${safeName}" onerror="applyDriveImageFallback(this)" class="w-16 h-12 object-contain bg-white rounded border border-slate-200 p-1 ${isHidden ? 'opacity-60 grayscale' : ''}">
@@ -892,7 +932,7 @@
                         <td class="p-3">${statusBadge}</td>
                         <td class="p-3 text-center">
                             <div class="inline-flex items-center gap-2">
-                                <button type="button" onclick="toggleUnitHidden(${Number(u.id)})" aria-label="${toggleBtnLabel} ${safeName}" title="${toggleBtnLabel} dari katalog publik" class="${toggleBtnClass}"><i class="fa-regular ${toggleBtnIcon}"></i> <span class="hidden lg:inline">${toggleBtnLabel}</span></button>
+                                <button type="button" onclick="toggleUnitHidden(${Number(u.id)})" ${isBusy ? 'disabled' : ''} aria-label="${toggleBtnLabel} ${safeName}" title="${toggleBtnLabel} dari katalog publik" class="${toggleBtnClass}"><i class="${toggleBtnIcon}"></i> <span class="hidden lg:inline">${isBusy ? 'Menyimpan...' : toggleBtnLabel}</span></button>
                                 <button type="button" onclick="editUnit(${Number(u.id)})" aria-label="Edit ${safeName}" title="Edit unit" class="text-slate-400 hover:text-primary px-1.5 py-1 transition-colors"><i class="fa-solid fa-pen-to-square"></i></button>
                                 <button type="button" onclick="deleteUnit(${Number(u.id)})" aria-label="Hapus ${safeName}" title="Hapus unit" class="text-slate-400 hover:text-red-500 px-1.5 py-1 transition-colors"><i class="fa-solid fa-trash-can"></i></button>
                             </div>
@@ -968,7 +1008,7 @@
         };
 
         const editUnit = (id) => {
-            const unit = units.find(u => u.id === id);
+            const unit = units.find(u => Number(u.id) === Number(id));
             if (!unit) return;
             document.getElementById('unitId').value = unit.id;
             document.getElementById('unitName').value = unit.name;
@@ -1104,6 +1144,7 @@
             const json = await fetchGasJson(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                timeoutMs: 60000,
                 body: JSON.stringify({
                     action: 'uploadImage',
                     token: token || '',
@@ -1161,7 +1202,7 @@
             button.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Menyimpan...';
             try {
                 const id = document.getElementById('unitId').value;
-                const existing = id ? units.find(u => u.id === Number(id)) : null;
+                const existing = id ? units.find(u => Number(u.id) === Number(id)) : null;
                 const unitName = document.getElementById('unitName').value.trim();
                 const selectedFile = document.getElementById('unitImage').files[0];
                 const urlInput = document.getElementById('unitImageUrl').value.trim();
@@ -1222,7 +1263,7 @@
 
                 const nextUnits = [...units];
                 if (id) {
-                    const index = nextUnits.findIndex(u => u.id === parseInt(id, 10));
+                    const index = nextUnits.findIndex(u => Number(u.id) === parseInt(id, 10));
                     if (index >= 0) nextUnits[index] = newUnit;
                 } else {
                     nextUnits.unshift(newUnit);
@@ -1234,9 +1275,13 @@
                 renderCreditTable();
                 const syncResult = await autoSyncToGas();
                 if (syncResult.synced) {
+                    setCatalogGasNotice('');
                     showToast(usedDriveUpload
                         ? 'Foto terunggah ke Google Drive & unit tersinkron ke GAS!'
                         : (id ? 'Unit diupdate & tersinkron ke GAS!' : 'Unit ditambahkan & tersinkron ke GAS!'));
+                } else if (syncResult.outdated) {
+                    setCatalogGasNotice(`Perubahan unit tersimpan lokal, namun kolom hidden belum ikut tersimpan di Google Sheets. ${OUTDATED_GAS_MESSAGE}`);
+                    showToast(`Tersimpan lokal, namun GAS versi lama (kolom hidden belum didukung). Perbarui & deploy ulang Code.gs.`, 'warning');
                 } else if (syncResult.configured) {
                     showToast(`Tersimpan lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
                 } else {
@@ -1253,7 +1298,7 @@
 
         const deleteUnit = async (id) => {
             try {
-                const nextUnits = units.filter(u => u.id !== id);
+                const nextUnits = units.filter(u => Number(u.id) !== Number(id));
                 persist(nextUnits);
                 renderKatalog();
                 renderCreditTable();
@@ -1479,20 +1524,23 @@
             localStorage.setItem(TOKEN_KEY, token);
 
             if (endpoint) {
-                gasState = { status: 'configured', detail: 'Endpoint tersimpan (klik Test Koneksi)', lastSyncAt: null };
+                gasState = { status: 'configured', detail: 'Endpoint tersimpan (klik Test Koneksi)', lastSyncAt: null, supportsHidden: null };
+                setCatalogGasNotice('');
                 showToast('Endpoint & token GAS berhasil disimpan!');
             } else {
-                gasState = { status: 'local', detail: 'GAS belum dikonfigurasi', lastSyncAt: null };
+                gasState = { status: 'local', detail: 'GAS belum dikonfigurasi', lastSyncAt: null, supportsHidden: null };
+                setCatalogGasNotice('');
                 showToast('Endpoint GAS dikosongkan. Kembali ke mode lokal.');
             }
             updateDashboardStats();
         };
 
         const fetchGasJson = async (url, options = {}) => {
+            const { timeoutMs = 15000, ...fetchOptions } = options;
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 12000);
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                const res = await fetch(url, { ...options, signal: controller.signal });
+                const res = await fetch(url, { ...fetchOptions, signal: controller.signal });
                 const text = await res.text();
                 let json;
                 try {
@@ -1501,12 +1549,15 @@
                     throw new Error(`Respons server bukan JSON valid (HTTP ${res.status}). Pastikan Web App GAS di-deploy untuk "Anyone".`);
                 }
                 if (!res.ok || json.ok === false) {
-                    throw new Error(json.error || `Permintaan gagal (HTTP ${res.status})`);
+                    const err = new Error(json.error || `Permintaan gagal (HTTP ${res.status})`);
+                    if (json.code) err.code = json.code;
+                    throw err;
                 }
                 return json;
             } catch (err) {
                 if (err.name === 'AbortError') {
-                    throw new Error('Waktu koneksi habis (timeout). Periksa URL GAS dan koneksi internet.');
+                    const timeoutSec = Math.round(timeoutMs / 1000);
+                    throw new Error(`Waktu koneksi habis (timeout ${timeoutSec} detik). Periksa URL GAS, koneksi internet, atau deploy ulang Code.gs.`);
                 }
                 throw err;
             } finally {
@@ -1534,13 +1585,28 @@
                 const json = await fetchGasJson(url.toString(), { method: 'GET', cache: 'no-store' });
                 const unitInfo = typeof json.unitCount === 'number' ? `${json.unitCount} unit di Sheet` : 'terhubung';
                 const authInfo = json.requiresToken ? ' | Token aktif' : '';
-                gasState = {
-                    status: 'connected',
-                    detail: `Terhubung (${unitInfo}${authInfo})`,
-                    lastSyncAt: new Date().toLocaleTimeString('id-ID')
-                };
-                updateDashboardStats();
-                showToast(`Koneksi GAS berhasil: ${unitInfo}${authInfo}`);
+                const supportsHidden = json.supportsHidden === true;
+                if (!supportsHidden) {
+                    gasState = {
+                        status: 'outdated',
+                        detail: `Terhubung (${unitInfo}${authInfo}) — Code.gs versi lama (belum mendukung hidden/upload Drive)`,
+                        lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                        supportsHidden: false
+                    };
+                    setCatalogGasNotice(OUTDATED_GAS_MESSAGE);
+                    updateDashboardStats();
+                    showToast(`Terhubung (${unitInfo}), tetapi Code.gs di Apps Script masih versi lama. Deploy ulang New version agar fitur Sembunyikan & Upload Drive aktif.`, 'warning');
+                } else {
+                    gasState = {
+                        status: 'connected',
+                        detail: `Terhubung (${unitInfo}${authInfo})`,
+                        lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                        supportsHidden: true
+                    };
+                    setCatalogGasNotice('');
+                    updateDashboardStats();
+                    showToast(`Koneksi GAS berhasil: ${unitInfo}${authInfo}`);
+                }
             } catch (err) {
                 gasState = { status: 'error', detail: err.message || 'Gagal terhubung', lastSyncAt: null };
                 updateDashboardStats();
@@ -1572,6 +1638,7 @@
                     return;
                 }
                 const remote = json.data;
+                const remoteHasHiddenField = remote.units.some(u => u && Object.prototype.hasOwnProperty.call(u, 'hidden'));
                 const nextTenors = Array.isArray(remote.tenors) && remote.tenors.length ? remote.tenors : tenorList;
                 const nextData = {
                     ...data,
@@ -1585,13 +1652,27 @@
                 populateWebSettingsForm();
                 renderKatalog();
                 renderCreditTable();
-                gasState = {
-                    status: 'connected',
-                    detail: `Data ditarik (${remoteUnits.length} unit)`,
-                    lastSyncAt: new Date().toLocaleTimeString('id-ID')
-                };
-                updateDashboardStats();
-                showToast(`Berhasil menarik ${remoteUnits.length} unit dari Google Sheets!`);
+                if (remoteHasHiddenField) {
+                    gasState = {
+                        status: 'connected',
+                        detail: `Data ditarik (${remoteUnits.length} unit)`,
+                        lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                        supportsHidden: true
+                    };
+                    setCatalogGasNotice('');
+                    updateDashboardStats();
+                    showToast(`Berhasil menarik ${remoteUnits.length} unit dari Google Sheets!`);
+                } else {
+                    gasState = {
+                        status: 'outdated',
+                        detail: `Data ditarik (${remoteUnits.length} unit) — kolom hidden belum ada (Code.gs lama)`,
+                        lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                        supportsHidden: false
+                    };
+                    setCatalogGasNotice(`Data ditarik tanpa kolom hidden. ${OUTDATED_GAS_MESSAGE}`);
+                    updateDashboardStats();
+                    showToast(`${remoteUnits.length} unit ditarik, tetapi endpoint GAS belum mengembalikan kolom hidden. Perbarui & deploy ulang Code.gs.`, 'warning');
+                }
             } catch (err) {
                 gasState = { status: 'error', detail: err.message || 'Gagal tarik data', lastSyncAt: null };
                 updateDashboardStats();
@@ -1617,11 +1698,62 @@
                 }
             };
             // Kirim sebagai text/plain agar Google Apps Script Web App tidak terblokir CORS preflight (OPTIONS)
+            // Timeout diperpanjang karena penulisan penuh 64 unit + 13.700+ baris kredit di Sheets cukup berat
             return fetchGasJson(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                timeoutMs: 60000,
                 body: JSON.stringify(payload)
             });
+        };
+
+        const syncUnitHiddenToGas = async (unitId, nextHidden) => {
+            const endpoint = getConfiguredEndpoint();
+            if (!endpoint) return { configured: false, synced: false };
+            const token = document.getElementById('apiToken')?.value.trim() || getConfiguredToken();
+            try {
+                await fetchGasJson(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    timeoutMs: 20000,
+                    body: JSON.stringify({
+                        action: 'setUnitHidden',
+                        token: token || '',
+                        id: Number(unitId),
+                        hidden: Boolean(nextHidden)
+                    })
+                });
+                gasState = {
+                    status: 'connected',
+                    detail: `Visibilitas tersinkron @ ${new Date().toLocaleTimeString('id-ID')}`,
+                    lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                    supportsHidden: true
+                };
+                updateDashboardStats();
+                return { configured: true, synced: true };
+            } catch (err) {
+                if (isOutdatedHiddenActionError(err)) {
+                    gasState = {
+                        status: 'outdated',
+                        detail: 'Code.gs di Apps Script masih versi lama (belum mendukung hidden)',
+                        lastSyncAt: null,
+                        supportsHidden: false
+                    };
+                    updateDashboardStats();
+                    return { configured: true, synced: false, outdated: true, error: OUTDATED_GAS_MESSAGE };
+                }
+                if (err?.code === 'UNIT_NOT_FOUND') {
+                    return autoSyncToGas();
+                }
+                gasState = {
+                    status: 'error',
+                    detail: err.message || 'Sinkronisasi gagal',
+                    lastSyncAt: null,
+                    supportsHidden: gasState.supportsHidden
+                };
+                updateDashboardStats();
+                return { configured: true, synced: false, error: err.message || 'Sinkronisasi gagal' };
+            }
         };
 
         const autoSyncToGas = async () => {
@@ -1630,10 +1762,22 @@
             const token = document.getElementById('apiToken')?.value.trim() || getConfiguredToken();
             try {
                 const json = await syncPayloadToGas(endpoint, token);
+                const supportsHidden = json.supportsHidden === true;
+                if (!supportsHidden) {
+                    gasState = {
+                        status: 'outdated',
+                        detail: `Tersinkron tanpa kolom hidden (${json.unitCount ?? units.length} unit) — Code.gs versi lama`,
+                        lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                        supportsHidden: false
+                    };
+                    updateDashboardStats();
+                    return { configured: true, synced: false, outdated: true, error: OUTDATED_GAS_MESSAGE };
+                }
                 gasState = {
                     status: 'connected',
                     detail: `Tersinkron (${json.unitCount ?? units.length} unit @ ${new Date().toLocaleTimeString('id-ID')})`,
-                    lastSyncAt: new Date().toLocaleTimeString('id-ID')
+                    lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                    supportsHidden: true
                 };
                 updateDashboardStats();
                 return { configured: true, synced: true };
@@ -1641,7 +1785,8 @@
                 gasState = {
                     status: 'error',
                     detail: err.message || 'Sinkronisasi gagal',
-                    lastSyncAt: null
+                    lastSyncAt: null,
+                    supportsHidden: gasState.supportsHidden
                 };
                 updateDashboardStats();
                 return { configured: true, synced: false, error: err.message || 'Sinkronisasi gagal' };
@@ -1664,15 +1809,29 @@
             btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin mr-1"></i> Mengirim...';
             try {
                 const json = await syncPayloadToGas(endpoint, token);
-                gasState = {
-                    status: 'connected',
-                    detail: `Dipublish (${json.unitCount ?? units.length} unit @ ${new Date().toLocaleTimeString('id-ID')})`,
-                    lastSyncAt: new Date().toLocaleTimeString('id-ID')
-                };
-                updateDashboardStats();
-                showToast(json.message || 'Seluruh katalog & pengaturan berhasil dipublish ke Google Sheets!');
+                if (json.supportsHidden === true) {
+                    gasState = {
+                        status: 'connected',
+                        detail: `Dipublish (${json.unitCount ?? units.length} unit @ ${new Date().toLocaleTimeString('id-ID')})`,
+                        lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                        supportsHidden: true
+                    };
+                    setCatalogGasNotice('');
+                    updateDashboardStats();
+                    showToast(json.message || 'Seluruh katalog & pengaturan berhasil dipublish ke Google Sheets!');
+                } else {
+                    gasState = {
+                        status: 'outdated',
+                        detail: `Dipublish tanpa kolom hidden (${json.unitCount ?? units.length} unit) — Code.gs versi lama`,
+                        lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                        supportsHidden: false
+                    };
+                    setCatalogGasNotice(OUTDATED_GAS_MESSAGE);
+                    updateDashboardStats();
+                    showToast(`Data terkirim, tetapi Code.gs di Apps Script masih versi lama sehingga kolom hidden belum tersimpan. Perbarui & deploy ulang New version.`, 'warning');
+                }
             } catch (err) {
-                gasState = { status: 'error', detail: err.message || 'Gagal publish', lastSyncAt: null };
+                gasState = { status: 'error', detail: err.message || 'Gagal publish', lastSyncAt: null, supportsHidden: gasState.supportsHidden };
                 updateDashboardStats();
                 showToast(err.message || 'Gagal publish ke Google Sheets.', 'error');
             } finally {

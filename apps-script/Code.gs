@@ -254,6 +254,74 @@ function readCatalogData_(ss) {
   };
 }
 
+function setUnitHidden_(ss, unitId, hiddenValue) {
+  var targetId = Number(unitId);
+  if (!isFinite(targetId) || targetId <= 0) {
+    return { ok: false, code: 'INVALID_UNIT_ID', error: 'ID unit tidak valid.' };
+  }
+
+  var unitsSheet = ss.getSheetByName(SHEET_UNITS);
+  if (!unitsSheet || unitsSheet.getLastRow() < 2) {
+    return {
+      ok: false,
+      code: 'UNIT_NOT_FOUND',
+      error: 'Sheet Units belum berisi data. Gunakan "Publish ke GAS" terlebih dahulu.'
+    };
+  }
+
+  if (String(unitsSheet.getRange(1, 8).getValue() || '').trim() === '') {
+    unitsSheet.getRange(1, 8).setValue('hidden');
+  }
+
+  var rowCount = unitsSheet.getLastRow() - 1;
+  var idRows = unitsSheet.getRange(2, 1, rowCount, 1).getValues();
+  var foundRowIndex = -1;
+  for (var i = 0; i < idRows.length; i++) {
+    if (Number(idRows[i][0]) === targetId) {
+      foundRowIndex = i + 2;
+      break;
+    }
+  }
+
+  if (foundRowIndex < 0) {
+    return {
+      ok: false,
+      code: 'UNIT_NOT_FOUND',
+      error: 'Unit ID ' + targetId + ' belum ditemukan di Google Sheets.'
+    };
+  }
+
+  var nextHidden = parseBoolean_(hiddenValue);
+  unitsSheet.getRange(foundRowIndex, 8).setValue(nextHidden);
+
+  var updatedAt = new Date().toISOString();
+  var settingsSheet = getOrCreateSheet_(ss, SHEET_SETTINGS, ['key', 'value']);
+  var updatedAtWritten = false;
+  if (settingsSheet.getLastRow() >= 2) {
+    var settingsRows = settingsSheet.getRange(2, 1, settingsSheet.getLastRow() - 1, 1).getValues();
+    for (var s = 0; s < settingsRows.length; s++) {
+      if (String(settingsRows[s][0] || '').trim() === 'updatedAt') {
+        settingsSheet.getRange(s + 2, 2).setValue(updatedAt);
+        updatedAtWritten = true;
+        break;
+      }
+    }
+  }
+  if (!updatedAtWritten) {
+    settingsSheet.getRange(Math.max(2, settingsSheet.getLastRow() + 1), 1, 1, 2).setValues([['updatedAt', updatedAt]]);
+  }
+
+  return {
+    ok: true,
+    id: targetId,
+    hidden: nextHidden,
+    updatedAt: updatedAt,
+    supportsHidden: true,
+    schemaVersion: 2,
+    message: nextHidden ? 'Unit disembunyikan di Google Sheets.' : 'Unit ditampilkan kembali di Google Sheets.'
+  };
+}
+
 function doGet(e) {
   try {
     var action = (e && e.parameter && e.parameter.action) ? String(e.parameter.action) : 'getCatalog';
@@ -270,7 +338,9 @@ function doGet(e) {
         unitCount: unitCount,
         updatedAt: settings.updatedAt || null,
         requiresToken: hasToken,
-        driveFolderConfigured: Boolean(getDriveFolderId_())
+        driveFolderConfigured: Boolean(getDriveFolderId_()),
+        supportsHidden: true,
+        schemaVersion: 2
       });
     }
 
@@ -320,6 +390,13 @@ function doPost(e) {
 
     if (action === 'uploadImage') {
       return jsonResponse_(uploadImageToDrive_(body));
+    }
+
+    if (action === 'setUnitHidden') {
+      lock.waitLock(15000);
+      lockAcquired = true;
+      var ssHidden = SpreadsheetApp.getActiveSpreadsheet();
+      return jsonResponse_(setUnitHidden_(ssHidden, body.id, body.hidden));
     }
 
     if (action !== 'syncAll') {
@@ -432,6 +509,8 @@ function doPost(e) {
       unitCount: unitRows.length,
       schemeCount: creditRows.length,
       updatedAt: updatedAt,
+      supportsHidden: true,
+      schemaVersion: 2,
       message: 'Data berhasil disinkronkan ke Google Sheets (' + unitRows.length + ' unit).'
     });
   } catch (err) {
