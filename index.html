@@ -303,11 +303,25 @@
             return '';
         };
 
+        const parseHiddenFlag = (value) => {
+            if (value === true || value === 1) return true;
+            if (typeof value === 'string') {
+                const normalized = value.trim().toLowerCase();
+                return normalized === 'true' || normalized === '1' || normalized === 'ya' || normalized === 'yes';
+            }
+            return false;
+        };
+
+        const normalizeUnit = (unit) => ({
+            ...unit,
+            hidden: parseHiddenFlag(unit?.hidden)
+        });
+
         const loadData = () => {
             try {
                 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-                if (!saved) return { ...defaults, seedVersion: 1 };
-                if (saved.seedVersion) return { ...defaults, ...saved };
+                if (!saved) return { ...defaults, units: (defaults.units || []).map(normalizeUnit), seedVersion: 1 };
+                if (saved.seedVersion) return { ...defaults, ...saved, units: (saved.units || []).map(normalizeUnit) };
                 const legacy = saved.units || [];
                 const migrated = workbookUnits.map(seed => {
                     const query = seed.name.toLowerCase();
@@ -316,18 +330,18 @@
                         || query.includes('pcx') && /pcx/i.test(u.name)
                         || query.includes('vario 125') && /vario 125/i.test(u.name)
                         || query.includes('adv 160') && /adv 160/i.test(u.name));
-                    return old ? { ...seed, img: old.img || seed.img, variants: old.variants || seed.variants } : seed;
+                    return normalizeUnit(old ? { ...seed, img: old.img || seed.img, variants: old.variants || seed.variants, hidden: old.hidden } : seed);
                 });
                 const matchedOld = legacy.filter(u => /beat|scoopy|pcx|vario 125|adv 160/i.test(u.name));
-                const custom = legacy.filter(u => !matchedOld.includes(u));
+                const custom = legacy.filter(u => !matchedOld.includes(u)).map(normalizeUnit);
                 return { ...defaults, ...saved, seedVersion: 1, units: [...migrated, ...custom], tenors: defaults.tenors };
             } catch {
-                return { ...defaults, seedVersion: 1 };
+                return { ...defaults, units: (defaults.units || []).map(normalizeUnit), seedVersion: 1 };
             }
         };
 
         let data = loadData();
-        let vehicles = data.units;
+        let vehicles = (data.units || []).filter(u => u.hidden !== true);
         let tenors = data.tenors;
         let currentCategory = 'Semua';
         let selectedVariants = {};
@@ -418,7 +432,8 @@
         const categoryOf = (vehicle) => vehicle.category || (/cub|revo|supra/i.test(vehicle.name) ? 'Cub' : /sport|cbr|crf|cb150|sonic/i.test(vehicle.name) ? 'Sport' : /ev|icon e|cuv e/i.test(vehicle.name) ? 'EV' : 'Matic');
 
         const renderCatalog = ({ forceCalculatorRefresh = false } = {}) => {
-            vehicles = data.units || [];
+            const allUnits = (data.units || []).map(normalizeUnit);
+            vehicles = allUnits.filter(u => u.hidden !== true);
             tenors = data.tenors || [];
 
             const previousSelectedId = Number(elSelect.dataset.selectedId || vehicles[Number(elSelect.value)]?.id || 0);
@@ -437,15 +452,21 @@
             if (elCount) {
                 elCount.textContent = vehicles.length
                     ? `Menampilkan ${filtered.length} dari ${vehicles.length} unit`
-                    : 'Belum ada unit di katalog';
+                    : (allUnits.length ? 'Belum ada unit yang ditampilkan' : 'Belum ada unit di katalog');
             }
             if (elResetFilter) {
                 elResetFilter.classList.toggle('hidden', !hasActiveFilter);
             }
 
             if (!vehicles.length) {
-                elGrid.innerHTML = '<p class="col-span-full py-12 text-center text-slate-500">Katalog belum memiliki unit.</p>';
-                elSelect.innerHTML = '<option value="">Belum ada unit tersedia</option>';
+                const emptyHeading = allUnits.length
+                    ? 'Belum ada unit yang ditampilkan saat ini.'
+                    : 'Katalog belum memiliki unit.';
+                const emptySub = allUnits.length
+                    ? 'Silakan hubungi sales melalui WhatsApp untuk informasi ketersediaan unit terbaru.'
+                    : '';
+                elGrid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-500"><p class="font-semibold text-slate-700">${emptyHeading}</p>${emptySub ? `<p class="text-xs mt-1">${emptySub}</p>` : ''}</div>`;
+                elSelect.innerHTML = `<option value="">${allUnits.length ? 'Tidak ada unit yang ditampilkan' : 'Belum ada unit tersedia'}</option>`;
                 elSelect.value = '';
                 elSelect.dataset.selectedId = '';
                 setDefaultDp(null);
@@ -758,7 +779,7 @@
                     heroTitle: remote.heroTitle || data.heroTitle,
                     heroSubtitle: remote.heroSubtitle || data.heroSubtitle,
                     tenors: Array.isArray(remote.tenors) && remote.tenors.length ? remote.tenors : data.tenors,
-                    units: remote.units,
+                    units: remote.units.map(normalizeUnit),
                     seedVersion: 1,
                     gasSyncedAt: remote.updatedAt || new Date().toISOString()
                 };

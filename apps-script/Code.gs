@@ -60,6 +60,15 @@ function parseJsonSafe_(raw, fallback) {
   }
 }
 
+function parseBoolean_(value) {
+  if (value === true || value === 1) return true;
+  if (typeof value === 'string') {
+    var normalized = value.trim().toLowerCase();
+    return normalized === 'true' || normalized === '1' || normalized === 'ya' || normalized === 'yes';
+  }
+  return false;
+}
+
 function readSettings_(ss) {
   var sheet = ss.getSheetByName(SHEET_SETTINGS);
   var out = {};
@@ -96,7 +105,9 @@ function readCatalogData_(ss) {
     }
   }
 
-  var unitRows = unitsSheet.getRange(2, 1, unitsSheet.getLastRow() - 1, 7).getValues();
+  var lastCol = unitsSheet.getLastColumn();
+  var unitColCount = lastCol >= 8 ? 8 : 7;
+  var unitRows = unitsSheet.getRange(2, 1, unitsSheet.getLastRow() - 1, unitColCount).getValues();
   var units = [];
   for (var u = 0; u < unitRows.length; u++) {
     var row = unitRows[u];
@@ -121,6 +132,7 @@ function readCatalogData_(ss) {
       img: String(row[4] || ''),
       tenors: parseJsonSafe_(String(row[5] || ''), [11, 17, 23, 29, 35, 47]),
       variants: parseJsonSafe_(String(row[6] || ''), []),
+      hidden: unitColCount >= 8 ? parseBoolean_(row[7]) : false,
       downPayments: downPayments
     });
   }
@@ -215,8 +227,13 @@ function doPost(e) {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
     var settingsSheet = getOrCreateSheet_(ss, SHEET_SETTINGS, ['key', 'value']);
-    var unitsSheet = getOrCreateSheet_(ss, SHEET_UNITS, ['id', 'name', 'price', 'category', 'img', 'tenorsJson', 'variantsJson']);
+    var unitsSheet = getOrCreateSheet_(ss, SHEET_UNITS, ['id', 'name', 'price', 'category', 'img', 'tenorsJson', 'variantsJson', 'hidden']);
     var creditSheet = getOrCreateSheet_(ss, SHEET_CREDIT, ['unit_id', 'nama_unit', 'uang_muka', 'tenor_bulan', 'angsuran_per_bulan']);
+
+    // Upgrade header sheet Units lama (7 kolom) agar mendukung kolom ke-8 (hidden)
+    if (String(unitsSheet.getRange(1, 8).getValue() || '').trim() === '') {
+      unitsSheet.getRange(1, 8).setValue('hidden');
+    }
 
     var updatedAt = payload.updatedAt || new Date().toISOString();
 
@@ -247,7 +264,8 @@ function doPost(e) {
         String(unit.category || 'Matic'),
         imgStr,
         JSON.stringify(unit.tenors || payload.tenors || []),
-        variantsStr
+        variantsStr,
+        parseBoolean_(unit.hidden)
       ]);
 
       var plans = Array.isArray(unit.downPayments) ? unit.downPayments : [];
@@ -288,10 +306,10 @@ function doPost(e) {
 
     // Tulis Units
     if (unitsSheet.getLastRow() > 1) {
-      unitsSheet.getRange(2, 1, unitsSheet.getLastRow() - 1, 7).clearContent();
+      unitsSheet.getRange(2, 1, unitsSheet.getLastRow() - 1, 8).clearContent();
     }
     if (unitRows.length) {
-      unitsSheet.getRange(2, 1, unitRows.length, 7).setValues(unitRows);
+      unitsSheet.getRange(2, 1, unitRows.length, 8).setValues(unitRows);
     }
 
     // Tulis CreditSchemes secara batch

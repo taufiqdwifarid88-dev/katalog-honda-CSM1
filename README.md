@@ -5,10 +5,10 @@ Aplikasi web statis untuk katalog motor Honda, pilihan varian warna, kalkulator 
 ## Struktur File
 
 - `index.html` — Halaman katalog publik & kalkulator simulasi kredit (responsif desktop & mobile, tombol **Salin Simulasi**, CTA WhatsApp, menu mobile drawer).
-- `admin.html` — Dashboard admin untuk CRUD unit, upload/URL foto dengan penjaga kuota `localStorage`, edit & ekspor/impor CSV skema kredit, pengaturan nomor WhatsApp & copywriting, serta sinkronisasi Google Apps Script.
+- `admin.html` — Dashboard admin untuk CRUD unit, sembunyikan/tampilkan visibilitas unit (`hidden`), upload/URL foto dengan penjaga kuota `localStorage`, edit & ekspor/impor CSV skema kredit, pengaturan nomor WhatsApp & copywriting, serta sinkronisasi Google Apps Script.
 - `credit-seed.js` — Data pricelist awal (64 model Honda lengkap dengan skema uang muka dan tenor `11, 17, 23, 29, 35, 47` bulan).
 - `config.js` — Konfigurasi opsional endpoint Google Apps Script bersama untuk seluruh pengunjung.
-- `apps-script/Code.gs` — Template Google Apps Script Web App (`doGet` & `doPost`) untuk Google Sheets.
+- `apps-script/Code.gs` — Template Google Apps Script Web App (`doGet` & `doPost`) untuk Google Sheets (termasuk kolom ke-8 `hidden` yang backward-compatible dengan sheet `Units` 7 kolom).
 
 ## Mode Penggunaan Lokal / Offline
 
@@ -46,3 +46,9 @@ Jika ingin perubahan di `admin.html` langsung terlihat oleh calon pembeli di HP/
 7. **Aktifkan penarikan otomatis di `index.html` untuk semua pengunjung:**
    - Tempel URL `/exec` ke properti `gasEndpoint` di [`config.js`](config.js) lalu deploy/commit ke hosting statis (misalnya GitHub Pages), **atau** bagikan tautan dengan parameter `?gas=URL_EXEC_ANDA`.
    - Jika endpoint belum diisi atau sedang offline, `index.html` otomatis memakai cache `localStorage` dan `credit-seed.js` tanpa error.
+
+## Visibilitas Unit (`hidden`) & Kompatibilitas Sheet Lama
+
+- Di `admin.html` -> **Katalog Unit**, setiap unit memiliki properti boolean `hidden` (default `false`), badge status (`Tampil` / `Disembunyikan`), tombol cepat **Sembunyikan / Tampilkan**, checkbox di modal tambah/edit unit, filter (`Semua` / `Tampil` / `Disembunyikan`), serta ringkasan jumlah unit tampil vs disembunyikan.
+- Unit dengan `hidden: true` tidak tampil di katalog kartu, pencarian, reset filter, maupun dropdown kalkulator kredit (`#inputMotor`) di `index.html`, namun tetap tersimpan di admin dan skema kredit.
+- Di `apps-script/Code.gs`, status `hidden` disimpan di **kolom ke-8 (`hidden`)** pada sheet `Units`. Sheet lama yang baru memiliki 7 kolom tetap aman terbaca sebagai `hidden: false`, dan saat **Publish ke GAS** berikutnya header kolom ke-8 akan ditambahkan otomatis.

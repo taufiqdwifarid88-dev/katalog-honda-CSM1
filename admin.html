@@ -193,7 +193,12 @@
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
                         <h3 class="text-lg font-bold text-slate-800">Katalog Pricelist</h3>
-                        <p class="text-sm text-slate-500">Kelola daftar kendaraan dan harga OTR yang tampil di website.</p>
+                        <p class="text-sm text-slate-500">Kelola daftar kendaraan, harga OTR, dan visibilitas unit di website.</p>
+                        <div id="catalogVisibilitySummary" class="flex flex-wrap items-center gap-2 mt-2 text-xs font-semibold">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-slate-700"><i class="fa-solid fa-layer-group"></i> <span id="summaryTotalCount">0</span> Total</span>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"><i class="fa-regular fa-eye"></i> <span id="summaryVisibleCount">0</span> Tampil</span>
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200"><i class="fa-regular fa-eye-slash"></i> <span id="summaryHiddenCount">0</span> Disembunyikan</span>
+                        </div>
                     </div>
                     <button type="button" onclick="openModalUnit()" class="bg-primary hover:bg-primaryHover text-white px-4 py-2.5 rounded-lg font-medium text-sm shadow-sm transition-colors flex items-center gap-2 w-full sm:w-auto justify-center">
                         <i class="fa-solid fa-plus"></i> Tambah Unit
@@ -213,8 +218,13 @@
                 </div>
 
                 <!-- Filter Katalog Admin -->
-                <div class="flex flex-col sm:flex-row gap-3">
+                <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
                     <input id="adminCatalogSearch" type="search" oninput="renderKatalog()" placeholder="Cari unit di daftar admin..." class="flex-1 bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-sm outline-none focus:border-primary">
+                    <div role="group" aria-label="Filter visibilitas unit" class="inline-flex bg-white border border-slate-200 rounded-lg p-1 gap-1 shrink-0">
+                        <button type="button" data-visibility-filter="all" aria-pressed="true" onclick="setAdminVisibilityFilter('all')" class="visibility-filter-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-colors bg-primary text-white">Semua</button>
+                        <button type="button" data-visibility-filter="visible" aria-pressed="false" onclick="setAdminVisibilityFilter('visible')" class="visibility-filter-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-colors text-slate-600 hover:bg-slate-100">Tampil</button>
+                        <button type="button" data-visibility-filter="hidden" aria-pressed="false" onclick="setAdminVisibilityFilter('hidden')" class="visibility-filter-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-colors text-slate-600 hover:bg-slate-100">Disembunyikan</button>
+                    </div>
                 </div>
 
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -225,6 +235,7 @@
                                     <th class="p-4">Foto</th>
                                     <th class="p-4">Nama Unit</th>
                                     <th class="p-4">Harga OTR</th>
+                                    <th class="p-4">Status</th>
                                     <th class="p-4 text-center">Aksi</th>
                                 </tr>
                             </thead>
@@ -388,6 +399,13 @@
                         <label for="unitCategory" class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Kategori</label>
                         <select id="unitCategory" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm"><option>Matic</option><option>Sport</option><option>Cub</option><option>EV</option></select>
                     </div>
+                    <label for="unitHidden" class="flex items-start gap-3 p-3 rounded-lg border border-slate-200 bg-slate-50 cursor-pointer hover:bg-slate-100/70 transition-colors">
+                        <input type="checkbox" id="unitHidden" class="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary">
+                        <span>
+                            <span class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Sembunyikan dari katalog publik</span>
+                            <span class="block text-[11px] text-slate-500 mt-0.5">Unit tetap tersimpan di admin &amp; skema kredit, tetapi tidak muncul di katalog maupun kalkulator pembeli.</span>
+                        </span>
+                    </label>
                     <div>
                         <label for="unitImage" class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Foto Unit (Upload)</label>
                         <input type="file" id="unitImage" accept="image/*" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:font-semibold">
@@ -479,11 +497,25 @@
 
         const getConfiguredToken = () => (localStorage.getItem(TOKEN_KEY) || '').trim();
 
+        const parseHiddenFlag = (value) => {
+            if (value === true || value === 1) return true;
+            if (typeof value === 'string') {
+                const normalized = value.trim().toLowerCase();
+                return normalized === 'true' || normalized === '1' || normalized === 'ya' || normalized === 'yes';
+            }
+            return false;
+        };
+
+        const normalizeUnit = (unit) => ({
+            ...unit,
+            hidden: parseHiddenFlag(unit?.hidden)
+        });
+
         const loadData = () => {
             try {
                 const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-                if (!saved) return defaultData;
-                if (saved.seedVersion) return { ...defaultData, ...saved };
+                if (!saved) return { ...defaultData, units: defaultData.units.map(normalizeUnit) };
+                if (saved.seedVersion) return { ...defaultData, ...saved, units: (saved.units || []).map(normalizeUnit) };
                 const legacy = saved.units || [];
                 const migrated = workbookUnits.map(seed => {
                     const key = seed.name.toLowerCase();
@@ -492,18 +524,19 @@
                         || key.includes('pcx') && /pcx/i.test(u.name)
                         || key.includes('vario 125') && /vario 125/i.test(u.name)
                         || key.includes('adv 160') && /adv 160/i.test(u.name));
-                    return old ? { ...seed, img: old.img || seed.img, variants: old.variants || seed.variants } : seed;
+                    return normalizeUnit(old ? { ...seed, img: old.img || seed.img, variants: old.variants || seed.variants, hidden: old.hidden } : seed);
                 });
-                const custom = legacy.filter(u => !/beat|scoopy|pcx|vario 125|adv 160/i.test(u.name));
+                const custom = legacy.filter(u => !/beat|scoopy|pcx|vario 125|adv 160/i.test(u.name)).map(normalizeUnit);
                 return { ...defaultData, ...saved, seedVersion: 1, units: [...migrated, ...custom], tenors: defaultTenors };
             } catch {
-                return defaultData;
+                return { ...defaultData, units: defaultData.units.map(normalizeUnit) };
             }
         };
 
         let data = loadData();
         let units = data.units;
         let tenorList = data.tenors;
+        let adminVisibilityFilter = 'all';
         let gasState = {
             status: getConfiguredEndpoint() ? 'configured' : 'local',
             detail: getConfiguredEndpoint() ? 'Endpoint tersimpan (belum diuji)' : 'GAS belum dikonfigurasi',
@@ -627,6 +660,8 @@
 
         const updateDashboardStats = () => {
             const totalUnits = units.length;
+            const hiddenUnits = units.filter(u => parseHiddenFlag(u.hidden)).length;
+            const visibleUnits = totalUnits - hiddenUnits;
             const creditModels = units.filter(u => u.downPayments?.length).length;
             const totalSchemes = units.reduce((sum, u) => sum + (u.downPayments?.length || 0), 0);
             const totalVariants = units.reduce((sum, u) => sum + (u.variants?.length || 0), 0);
@@ -636,7 +671,13 @@
             const copyClicks = Number(metrics.copyClicks) || 0;
 
             document.getElementById('statTotalUnit').textContent = String(totalUnits);
-            document.getElementById('statVariantSummary').textContent = `${totalVariants} varian warna`;
+            document.getElementById('statVariantSummary').textContent = `${visibleUnits} tampil · ${hiddenUnits} disembunyikan · ${totalVariants} varian`;
+            const summaryTotalEl = document.getElementById('summaryTotalCount');
+            const summaryVisibleEl = document.getElementById('summaryVisibleCount');
+            const summaryHiddenEl = document.getElementById('summaryHiddenCount');
+            if (summaryTotalEl) summaryTotalEl.textContent = String(totalUnits);
+            if (summaryVisibleEl) summaryVisibleEl.textContent = String(visibleUnits);
+            if (summaryHiddenEl) summaryHiddenEl.textContent = String(hiddenUnits);
             document.getElementById('statCreditModels').textContent = String(creditModels);
             document.getElementById('statTenorSummary').textContent = tenorList.length ? `Tenor: ${tenorList.join(', ')} bln` : 'Belum ada tenor';
             document.getElementById('statTotalSchemes').textContent = totalSchemes.toLocaleString('id-ID');
@@ -725,30 +766,88 @@
         };
 
         // --- KATALOG LOGIC ---
+        const setAdminVisibilityFilter = (filter) => {
+            adminVisibilityFilter = filter;
+            document.querySelectorAll('.visibility-filter-btn').forEach(btn => {
+                const isActive = btn.dataset.visibilityFilter === filter;
+                btn.setAttribute('aria-pressed', String(isActive));
+                btn.className = `visibility-filter-btn px-3 py-1.5 rounded-md text-xs font-semibold transition-colors ${isActive ? 'bg-primary text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+            });
+            renderKatalog();
+        };
+
+        const toggleUnitHidden = async (id) => {
+            const target = units.find(u => u.id === id);
+            if (!target) return;
+            const nextHidden = !parseHiddenFlag(target.hidden);
+            try {
+                const nextUnits = units.map(u => (u.id === id ? { ...u, hidden: nextHidden } : u));
+                persist(nextUnits);
+                renderKatalog();
+                renderCreditTable();
+                const syncResult = await autoSyncToGas();
+                const actionLabel = nextHidden ? 'disembunyikan dari katalog publik' : 'ditampilkan kembali di katalog publik';
+                if (syncResult.synced) {
+                    showToast(`${target.name} ${actionLabel} & tersinkron ke GAS!`);
+                } else if (syncResult.configured) {
+                    showToast(`${target.name} ${actionLabel} (lokal), namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
+                } else {
+                    showToast(`${target.name} ${actionLabel}.`);
+                }
+            } catch (err) {
+                showToast(err.message || 'Gagal mengubah visibilitas unit.', 'error');
+            }
+        };
+
         const renderKatalog = () => {
             const tbody = document.getElementById('tableKatalog');
             const query = (document.getElementById('adminCatalogSearch')?.value || '').trim().toLowerCase();
             tbody.innerHTML = '';
 
-            const filteredUnits = units.filter(u => !query || u.name.toLowerCase().includes(query));
+            const filteredUnits = units.filter(u => {
+                const isHidden = parseHiddenFlag(u.hidden);
+                if (adminVisibilityFilter === 'visible' && isHidden) return false;
+                if (adminVisibilityFilter === 'hidden' && !isHidden) return false;
+                return !query || u.name.toLowerCase().includes(query);
+            });
             if (!filteredUnits.length) {
-                tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-slate-500">Unit tidak ditemukan.</td></tr>';
+                const emptyText = adminVisibilityFilter === 'hidden'
+                    ? 'Tidak ada unit yang disembunyikan.'
+                    : adminVisibilityFilter === 'visible'
+                        ? 'Tidak ada unit yang tampil.'
+                        : 'Unit tidak ditemukan.';
+                tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">${emptyText}</td></tr>`;
             } else {
                 filteredUnits.forEach(u => {
+                    const isHidden = parseHiddenFlag(u.hidden);
                     const tr = document.createElement('tr');
-                    tr.className = 'hover:bg-slate-50 transition-colors';
+                    tr.className = isHidden
+                        ? 'bg-slate-50/70 hover:bg-slate-100/80 transition-colors'
+                        : 'hover:bg-slate-50 transition-colors';
                     const safeName = escapeHtml(u.name);
                     const safeImg = escapeHtml(sanitizeImageUrl(u.img));
                     const safeCategory = escapeHtml(u.category || 'Matic');
+                    const statusBadge = isHidden
+                        ? '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800"><i class="fa-regular fa-eye-slash"></i> Disembunyikan</span>'
+                        : '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700"><i class="fa-regular fa-eye"></i> Tampil</span>';
+                    const toggleBtnClass = isHidden
+                        ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition-colors'
+                        : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors';
+                    const toggleBtnLabel = isHidden ? 'Tampilkan' : 'Sembunyikan';
+                    const toggleBtnIcon = isHidden ? 'fa-eye' : 'fa-eye-slash';
                     tr.innerHTML = `
                         <td class="p-3 w-20">
-                            <img src="${safeImg}" alt="${safeName}" class="w-16 h-12 object-contain bg-white rounded border border-slate-200 p-1">
+                            <img src="${safeImg}" alt="${safeName}" class="w-16 h-12 object-contain bg-white rounded border border-slate-200 p-1 ${isHidden ? 'opacity-60 grayscale' : ''}">
                         </td>
-                        <td class="p-3 font-semibold text-slate-800">${safeName}<div class="text-xs text-slate-500 font-normal">${safeCategory} &middot; ${(u.variants || []).length} varian warna</div></td>
-                        <td class="p-3 font-bold text-primary">${formatRp(u.price)}</td>
+                        <td class="p-3 font-semibold ${isHidden ? 'text-slate-500' : 'text-slate-800'}">${safeName}<div class="text-xs text-slate-500 font-normal">${safeCategory} &middot; ${(u.variants || []).length} varian warna</div></td>
+                        <td class="p-3 font-bold ${isHidden ? 'text-slate-500' : 'text-primary'}">${formatRp(u.price)}</td>
+                        <td class="p-3">${statusBadge}</td>
                         <td class="p-3 text-center">
-                            <button type="button" onclick="editUnit(${Number(u.id)})" aria-label="Edit ${safeName}" class="text-slate-400 hover:text-primary mr-3 transition-colors"><i class="fa-solid fa-pen-to-square"></i></button>
-                            <button type="button" onclick="deleteUnit(${Number(u.id)})" aria-label="Hapus ${safeName}" class="text-slate-400 hover:text-red-500 transition-colors"><i class="fa-solid fa-trash-can"></i></button>
+                            <div class="inline-flex items-center gap-2">
+                                <button type="button" onclick="toggleUnitHidden(${Number(u.id)})" aria-label="${toggleBtnLabel} ${safeName}" title="${toggleBtnLabel} dari katalog publik" class="${toggleBtnClass}"><i class="fa-regular ${toggleBtnIcon}"></i> <span class="hidden lg:inline">${toggleBtnLabel}</span></button>
+                                <button type="button" onclick="editUnit(${Number(u.id)})" aria-label="Edit ${safeName}" title="Edit unit" class="text-slate-400 hover:text-primary px-1.5 py-1 transition-colors"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button type="button" onclick="deleteUnit(${Number(u.id)})" aria-label="Hapus ${safeName}" title="Hapus unit" class="text-slate-400 hover:text-red-500 px-1.5 py-1 transition-colors"><i class="fa-solid fa-trash-can"></i></button>
+                            </div>
                         </td>
                     `;
                     tbody.appendChild(tr);
@@ -776,6 +875,7 @@
         const openModalUnit = () => {
             document.getElementById('formUnit').reset();
             document.getElementById('unitId').value = '';
+            document.getElementById('unitHidden').checked = false;
             document.getElementById('unitImageUrl').value = '';
             document.getElementById('unitImagePreview').classList.add('hidden');
             document.getElementById('unitImagePreview').removeAttribute('src');
@@ -792,6 +892,7 @@
             document.getElementById('unitName').value = unit.name;
             document.getElementById('unitPrice').value = unit.price;
             document.getElementById('unitCategory').value = unit.category || 'Matic';
+            document.getElementById('unitHidden').checked = parseHiddenFlag(unit.hidden);
             document.getElementById('unitImage').value = '';
             document.getElementById('unitImageUrl').value = /^data:/i.test(unit.img || '') ? '' : (unit.img || '');
             const preview = document.getElementById('unitImagePreview');
@@ -911,6 +1012,7 @@
                     name: document.getElementById('unitName').value.trim(),
                     price: parseFloat(document.getElementById('unitPrice').value),
                     category: document.getElementById('unitCategory').value,
+                    hidden: Boolean(document.getElementById('unitHidden').checked),
                     img: imageData,
                     tenors: existing?.tenors || defaultTenors,
                     downPayments: existing?.downPayments || [],
@@ -975,7 +1077,7 @@
             if (!head || !body) return;
             const select = document.getElementById('creditUnitSelect');
             const selectedId = Number(select.value) || units[0]?.id;
-            select.innerHTML = units.map(u => `<option value="${u.id}">${escapeHtml(u.name)}</option>`).join('');
+            select.innerHTML = units.map(u => `<option value="${u.id}">${escapeHtml(u.name)}${parseHiddenFlag(u.hidden) ? ' (Disembunyikan)' : ''}</option>`).join('');
             if (selectedId && units.some(u => u.id === selectedId)) select.value = String(selectedId);
             const unit = units.find(u => u.id === Number(select.value));
             if (!unit) {
@@ -1274,17 +1376,18 @@
                     heroTitle: remote.heroTitle || data.heroTitle,
                     heroSubtitle: remote.heroSubtitle || data.heroSubtitle
                 };
-                persist(remote.units, nextData, nextTenors);
+                const remoteUnits = remote.units.map(normalizeUnit);
+                persist(remoteUnits, nextData, nextTenors);
                 populateWebSettingsForm();
                 renderKatalog();
                 renderCreditTable();
                 gasState = {
                     status: 'connected',
-                    detail: `Data ditarik (${remote.units.length} unit)`,
+                    detail: `Data ditarik (${remoteUnits.length} unit)`,
                     lastSyncAt: new Date().toLocaleTimeString('id-ID')
                 };
                 updateDashboardStats();
-                showToast(`Berhasil menarik ${remote.units.length} unit dari Google Sheets!`);
+                showToast(`Berhasil menarik ${remoteUnits.length} unit dari Google Sheets!`);
             } catch (err) {
                 gasState = { status: 'error', detail: err.message || 'Gagal tarik data', lastSyncAt: null };
                 updateDashboardStats();
@@ -1305,7 +1408,7 @@
                     heroTitle: data.heroTitle || defaultData.heroTitle,
                     heroSubtitle: data.heroSubtitle || defaultData.heroSubtitle,
                     tenors: tenorList,
-                    units,
+                    units: units.map(normalizeUnit),
                     updatedAt: new Date().toISOString()
                 }
             };
