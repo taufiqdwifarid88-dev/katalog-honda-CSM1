@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Pricelist & Simulasi Kredit Resmi</title>
 
     <!-- Tailwind CSS -->
@@ -35,7 +35,7 @@
     </script>
 
     <style>
-        body { background-color: #f8fafc; } /* slate-50 */
+        body { background-color: #f8fafc; overflow-x: clip; } /* slate-50 */
         html { scroll-behavior: smooth; }
 
         /* Hide number input arrows */
@@ -43,6 +43,29 @@
         input[type=number]::-webkit-outer-spin-button {
             -webkit-appearance: none; margin: 0;
         }
+
+        /* Unit preview lightbox & touch zoom */
+        #unitPreviewModal { overscroll-behavior: contain; }
+        .preview-stage {
+            touch-action: none;
+            overscroll-behavior: contain;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .preview-img {
+            transform-origin: center center;
+            will-change: transform;
+            -webkit-user-drag: none;
+            user-select: none;
+        }
+        .preview-img.is-animating {
+            transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .catalog-preview-trigger:focus-visible {
+            box-shadow: inset 0 0 0 3px rgba(204, 0, 0, 0.35);
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
         /* Custom scrollbar for better desktop UX */
         ::-webkit-scrollbar { width: 8px; }
@@ -57,11 +80,11 @@
     <nav class="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
-                <a href="#catalog-section" class="flex items-center gap-3">
-                    <div class="w-10 h-10 bg-brand rounded-xl flex items-center justify-center text-white shadow-md shadow-red-200">
+                <a href="#catalog-section" class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 shrink-0 bg-brand rounded-xl flex items-center justify-center text-white shadow-md shadow-red-200">
                         <i class="fa-solid fa-motorcycle text-xl"></i>
                     </div>
-                    <span id="navBrand" class="font-extrabold text-xl tracking-tight text-slate-800">Auto<span class="text-brand">Dealer</span></span>
+                    <span id="navBrand" class="font-extrabold text-xl tracking-tight text-slate-800 truncate max-w-[210px] sm:max-w-none">Auto<span class="text-brand">Dealer</span></span>
                 </a>
                 <div class="hidden md:flex items-center gap-6">
                     <a href="#catalog-section" class="text-sm font-semibold text-gray-600 hover:text-brand transition-colors">Katalog</a>
@@ -71,44 +94,49 @@
                     </a>
                 </div>
                 <!-- Mobile menu button -->
-                <button id="mobileMenuBtn" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobileMenuDrawer" class="md:hidden text-gray-600 hover:text-brand focus:outline-none p-2 rounded-lg transition-colors">
+                <button id="mobileMenuBtn" type="button" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="mobileMenuDrawer" class="md:hidden shrink-0 min-w-[44px] min-h-[44px] inline-flex items-center justify-center text-gray-600 hover:text-brand focus:outline-none p-2 rounded-lg transition-colors">
                     <i id="mobileMenuIcon" class="fa-solid fa-bars text-2xl"></i>
                 </button>
             </div>
         </div>
         <!-- Mobile Drawer -->
-        <div id="mobileMenuDrawer" class="hidden md:hidden border-t border-gray-100 bg-white px-4 py-4 space-y-2 shadow-lg">
-            <a href="#catalog-section" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-700 hover:bg-slate-50 hover:text-brand transition-colors">Katalog</a>
-            <a href="#calculator-panel" class="mobile-nav-link block px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-700 hover:bg-slate-50 hover:text-brand transition-colors">Simulasi</a>
-            <a id="mobileWaBtn" href="#wa" class="mobile-nav-link flex items-center justify-center gap-2 px-4 py-3 rounded-lg text-sm font-bold bg-brand text-white hover:bg-brand-hover transition-colors">
+        <div id="mobileMenuDrawer" class="hidden md:hidden border-t border-gray-100 bg-white px-4 py-4 space-y-2 shadow-lg max-h-[calc(100dvh-4rem)] overflow-y-auto">
+            <a href="#catalog-section" class="mobile-nav-link flex items-center min-h-[44px] px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-700 hover:bg-slate-50 hover:text-brand transition-colors">Katalog</a>
+            <a href="#calculator-panel" class="mobile-nav-link flex items-center min-h-[44px] px-3 py-2.5 rounded-lg text-sm font-semibold text-gray-700 hover:bg-slate-50 hover:text-brand transition-colors">Simulasi</a>
+            <a id="mobileWaBtn" href="#wa" class="mobile-nav-link flex items-center justify-center gap-2 min-h-[48px] px-4 py-3 rounded-lg text-sm font-bold bg-brand text-white hover:bg-brand-hover transition-colors">
                 <i class="fa-brands fa-whatsapp text-base"></i> Hubungi Kami
             </a>
         </div>
     </nav>
 
     <!-- Main Content Layout (Desktop 2-col, Mobile Stack) -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 flex flex-col lg:flex-row gap-8 lg:gap-12 items-start">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8 lg:py-12 flex flex-col lg:flex-row gap-6 sm:gap-8 lg:gap-12 items-start">
 
         <!-- Left Column: Catalog (2/3 width on desktop) -->
-        <section id="catalog-section" class="w-full lg:w-2/3 scroll-mt-24">
-            <div class="mb-8 rounded-3xl bg-slate-900 text-white p-7 md:p-10 overflow-hidden relative">
+        <section id="catalog-section" class="w-full min-w-0 lg:w-2/3 scroll-mt-24">
+            <div class="mb-6 sm:mb-8 rounded-2xl sm:rounded-3xl bg-slate-900 text-white p-5 sm:p-7 md:p-10 overflow-hidden relative">
                 <p class="uppercase tracking-[.22em] text-xs font-bold text-red-300 mb-3">Temukan Honda favoritmu</p>
-                <h1 id="heroTitle" class="text-2xl md:text-3xl font-extrabold text-white tracking-tight">Katalog Pricelist Terbaru</h1>
+                <h1 id="heroTitle" class="text-2xl md:text-3xl font-extrabold text-white tracking-tight leading-tight">Katalog Pricelist Terbaru</h1>
                 <p id="heroSubtitle" class="text-slate-300 mt-2 text-sm md:text-base">Pilih kendaraan impian Anda dan lihat pilihan warna serta skema cicilannya.</p>
             </div>
             <div class="mb-3 flex flex-col sm:flex-row gap-3">
-                <input id="catalogSearch" type="search" placeholder="Cari motor Honda..." class="flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none focus:border-brand">
-                <select id="catalogCategory" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm">
-                    <option value="Semua">Semua tipe</option>
-                    <option value="Matic">Matic</option>
-                    <option value="Sport">Sport</option>
-                    <option value="Cub">Cub</option>
-                    <option value="EV">EV</option>
-                </select>
+                <input id="catalogSearch" type="search" placeholder="Cari motor Honda..." class="flex-1 min-w-0 min-h-[46px] sm:min-h-0 rounded-xl border border-slate-200 bg-white px-4 py-3 text-base sm:text-sm outline-none focus:border-brand">
+                <div class="relative w-full sm:w-auto sm:min-w-[152px]">
+                    <select id="catalogCategory" aria-label="Filter tipe kendaraan" class="w-full min-h-[46px] sm:min-h-0 rounded-xl border border-slate-200 bg-white px-4 py-3 pr-10 text-base sm:text-sm outline-none focus:border-brand appearance-none cursor-pointer">
+                        <option value="Semua">Semua tipe</option>
+                        <option value="Matic">Matic</option>
+                        <option value="Sport">Sport</option>
+                        <option value="Cub">Cub</option>
+                        <option value="EV">EV</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400">
+                        <i class="fa-solid fa-chevron-down text-xs"></i>
+                    </div>
+                </div>
             </div>
-            <div class="mb-5 flex items-center justify-between text-xs text-slate-500">
+            <div class="mb-5 flex items-center justify-between gap-2 text-xs text-slate-500 min-h-[32px]">
                 <span id="catalogCount">Menampilkan 0 unit</span>
-                <button id="resetFilterBtn" type="button" class="hidden font-semibold text-brand hover:underline">Reset filter</button>
+                <button id="resetFilterBtn" type="button" class="hidden min-h-[44px] sm:min-h-0 px-2 -mr-2 sm:mr-0 inline-flex items-center font-semibold text-brand hover:underline">Reset filter</button>
             </div>
 
             <!-- Grid Katalog -->
@@ -118,8 +146,8 @@
         </section>
 
         <!-- Right Column: Sticky Calculator (1/3 width on desktop) -->
-        <aside id="calculator-panel" class="w-full lg:w-1/3 lg:sticky lg:top-24 scroll-mt-24">
-            <div class="bg-white rounded-2xl shadow-xl shadow-gray-200/50 border border-gray-100 p-6 md:p-8 relative overflow-hidden">
+        <aside id="calculator-panel" class="w-full min-w-0 lg:w-1/3 lg:sticky lg:top-24 scroll-mt-24">
+            <div class="bg-white rounded-2xl shadow-xl shadow-gray-200/50 border border-gray-100 p-5 sm:p-6 md:p-8 relative overflow-hidden">
 
                 <!-- Decorative accent -->
                 <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-brand to-red-400"></div>
@@ -136,7 +164,7 @@
                     <div>
                         <label for="inputMotor" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Unit Kendaraan</label>
                         <div class="relative">
-                            <select id="inputMotor" class="w-full border-2 border-gray-200 rounded-xl p-3.5 pr-10 text-sm font-semibold text-slate-800 focus:border-brand focus:ring-0 outline-none appearance-none bg-white cursor-pointer transition-colors">
+                            <select id="inputMotor" class="w-full min-h-[48px] border-2 border-gray-200 rounded-xl p-3.5 pr-10 text-base sm:text-sm font-semibold text-slate-800 focus:border-brand focus:ring-0 outline-none appearance-none bg-white cursor-pointer transition-colors">
                                 <!-- Options injected by JS -->
                             </select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-500">
@@ -146,20 +174,23 @@
                     </div>
 
                     <!-- Info Harga OTR -->
-                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex justify-between items-center">
-                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Harga OTR</span>
-                        <span id="displayOtr" class="text-base font-extrabold text-slate-800">Rp 0</span>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex justify-between items-center gap-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider shrink-0">Harga OTR</span>
+                        <span id="displayOtr" class="text-base font-extrabold text-slate-800 tabular-nums text-right">Rp 0</span>
                     </div>
 
                     <!-- Input DP -->
                     <div>
-                        <div class="flex justify-between items-end mb-2">
+                        <div class="flex flex-wrap justify-between items-end gap-2 mb-2">
                             <label for="inputDp" class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Uang Muka</label>
                             <span class="text-[10px] font-bold text-brand bg-brand-light px-2 py-0.5 rounded-full">Pilih sesuai pricelist</span>
                         </div>
                         <div class="relative">
-                            <span class="absolute left-4 top-3.5 text-sm font-extrabold text-slate-400">Rp</span>
-                            <select id="inputDp" class="w-full border-2 border-gray-200 rounded-xl py-3.5 pl-11 pr-4 text-base font-extrabold text-slate-800 focus:border-brand focus:ring-0 outline-none transition-colors bg-white"></select>
+                            <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm font-extrabold text-slate-400">Rp</span>
+                            <select id="inputDp" class="w-full min-h-[48px] border-2 border-gray-200 rounded-xl py-3.5 pl-11 pr-10 text-base font-extrabold text-slate-800 focus:border-brand focus:ring-0 outline-none transition-colors bg-white appearance-none cursor-pointer"></select>
+                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-500">
+                                <i class="fa-solid fa-chevron-down text-sm"></i>
+                            </div>
                         </div>
                     </div>
 
@@ -182,18 +213,18 @@
                             <span id="resHutang" class="text-sm font-bold text-white">Rp 0</span>
                         </div>
 
-                        <div class="pt-3 border-t border-slate-700 flex flex-col items-start relative z-10">
+                        <div class="pt-3 border-t border-slate-700 flex flex-col items-start relative z-10 min-w-0">
                             <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Angsuran per Bulan (Skema Admin)</span>
-                            <span id="resAngsuran" class="text-2xl md:text-3xl font-extrabold text-white text-brand-light">Rp 0</span>
+                            <span id="resAngsuran" class="text-2xl md:text-3xl font-extrabold text-white text-brand-light break-words leading-tight">Rp 0</span>
                         </div>
                     </div>
 
                     <!-- CTA WhatsApp & Salin Simulasi -->
                     <div class="grid grid-cols-1 sm:grid-cols-[1.25fr_1fr] gap-2.5 mt-2">
-                        <button id="btnKirimWa" type="button" class="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-red-200 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-sm flex items-center justify-center gap-2">
+                        <button id="btnKirimWa" type="button" class="w-full min-h-[48px] bg-brand hover:bg-brand-hover disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 px-4 rounded-xl shadow-lg shadow-red-200 transition-all transform hover:-translate-y-0.5 active:translate-y-0 text-sm flex items-center justify-center gap-2">
                             <span>Kirim ke WhatsApp</span> <i class="fa-brands fa-whatsapp text-lg"></i>
                         </button>
-                        <button id="btnSalinSimulasi" type="button" class="w-full bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-800 border border-slate-200 font-bold py-3.5 px-4 rounded-xl transition-colors text-sm flex items-center justify-center gap-2">
+                        <button id="btnSalinSimulasi" type="button" class="w-full min-h-[48px] bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-800 border border-slate-200 font-bold py-3.5 px-4 rounded-xl transition-colors text-sm flex items-center justify-center gap-2">
                             <i class="fa-regular fa-copy"></i> <span>Salin Simulasi</span>
                         </button>
                     </div>
@@ -210,27 +241,94 @@
 
     <!-- Contact / Footer Section (#wa) -->
     <footer id="wa" class="border-t border-slate-200 bg-white mt-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div class="min-w-0">
                 <h3 id="footerDealerName" class="text-base font-extrabold text-slate-900">AutoDealer</h3>
                 <p id="footerWaLabel" class="text-xs text-slate-500 mt-1">Konsultasi kredit &amp; pemesanan unit via WhatsApp</p>
             </div>
-            <div class="flex flex-wrap items-center gap-3">
-                <a id="footerWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 bg-[#25D366] hover:bg-green-600 text-white text-sm font-bold px-4 py-2.5 rounded-xl transition-colors shadow-sm">
+            <div class="w-full sm:w-auto flex flex-wrap items-center gap-3">
+                <a id="footerWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-green-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-colors shadow-sm">
                     <i class="fa-brands fa-whatsapp text-base"></i> Chat WhatsApp Sales
-                </a>
-                <a href="admin.html" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-2 rounded-lg border border-slate-200">
-                    <i class="fa-solid fa-sliders"></i> Admin Panel
                 </a>
             </div>
         </div>
     </footer>
 
     <!-- Floating Action Button (Mobile Only) -->
-    <div class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 items-end lg:hidden">
+    <div class="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 flex flex-col gap-3 items-end lg:hidden">
         <a id="fabWA" href="#" target="_blank" rel="noopener noreferrer" aria-label="Hubungi via WhatsApp" class="bg-[#25D366] text-white w-14 h-14 rounded-full shadow-lg shadow-green-200/50 flex items-center justify-center hover:bg-green-600 transition-transform transform hover:scale-110 active:scale-95 text-3xl">
             <i class="fa-brands fa-whatsapp"></i>
         </a>
+    </div>
+
+    <!-- Unit Image Preview & Zoom Modal -->
+    <div id="unitPreviewModal" role="dialog" aria-modal="true" aria-labelledby="previewTitle" class="hidden fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-sm">
+        <div id="previewBackdrop" class="w-full h-full flex flex-col max-w-5xl mx-auto px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <!-- Header -->
+            <div class="flex items-start justify-between gap-3 pb-2.5 sm:pb-3 text-white shrink-0">
+                <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span id="previewCategory" class="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-slate-100">Matic</span>
+                        <span id="previewVariantBadge" class="hidden inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-slate-100 max-w-full">
+                            <span id="previewVariantDot" class="w-2.5 h-2.5 rounded-full border border-white/60 shrink-0"></span>
+                            <span id="previewVariantName" class="truncate"></span>
+                        </span>
+                    </div>
+                    <h2 id="previewTitle" class="text-base sm:text-xl font-extrabold leading-tight text-white truncate">Preview Unit</h2>
+                    <p id="previewPrice" class="text-xs sm:text-sm font-bold text-red-300 mt-0.5 tabular-nums">Rp 0</p>
+                </div>
+                <button id="previewCloseBtn" type="button" aria-label="Tutup preview unit" class="shrink-0 min-w-[44px] min-h-[44px] rounded-xl bg-white/10 hover:bg-white/20 active:bg-white/25 border border-white/15 text-white inline-flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Interactive Zoom Stage -->
+            <div id="previewStageWrap" class="flex-1 min-h-0 flex items-center justify-center">
+                <div id="previewStage" class="preview-stage relative w-full h-full rounded-2xl overflow-hidden bg-white shadow-2xl flex items-center justify-center cursor-zoom-in">
+                    <span id="previewPlaceholderBadge" class="hidden absolute top-3 left-3 z-10 rounded-full bg-amber-100/95 border border-amber-300 text-amber-900 px-3 py-1 text-[11px] font-semibold shadow-sm pointer-events-none">
+                        Foto sementara (placeholder)
+                    </span>
+                    <span id="previewZoomBadge" class="hidden absolute top-3 right-3 z-10 rounded-full bg-slate-900/75 text-white px-2.5 py-1 text-[11px] font-bold tabular-nums pointer-events-none">
+                        100%
+                    </span>
+                    <img id="previewImage" alt="" draggable="false" onerror="applyDriveImageFallback(this)" class="preview-img max-w-full max-h-full w-full h-full object-contain p-3 sm:p-6 pointer-events-none">
+                </div>
+            </div>
+
+            <!-- Bottom Controls -->
+            <div class="shrink-0 mt-2.5 sm:mt-3 rounded-2xl bg-slate-900/90 border border-white/10 p-3 sm:p-4 text-white space-y-2.5 sm:space-y-3">
+                <!-- Variant Swatch Picker -->
+                <div id="previewVariantsWrap" class="hidden">
+                    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5" id="previewVariants" role="group" aria-label="Pilih varian warna unit"></div>
+                </div>
+
+                <!-- Zoom & Action Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="inline-flex items-center gap-1.5 bg-white/10 border border-white/10 rounded-xl p-1" role="group" aria-label="Kontrol zoom gambar">
+                        <button id="previewZoomOut" type="button" aria-label="Perkecil gambar" title="Perkecil (−)" class="min-w-[44px] min-h-[44px] rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40 disabled:cursor-not-allowed text-white inline-flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-minus text-sm"></i>
+                        </button>
+                        <button id="previewZoomReset" type="button" aria-label="Reset zoom ke ukuran awal" title="Reset ke Fit (1×)" class="min-w-[68px] sm:min-w-[76px] min-h-[44px] px-2 sm:px-2.5 rounded-lg hover:bg-white/15 text-xs font-bold text-white tabular-nums inline-flex items-center justify-center gap-1 transition-colors">
+                            <span id="previewZoomLabel">1×</span>
+                            <span id="previewZoomActionHint" class="text-slate-300 font-medium">Fit</span>
+                        </button>
+                        <button id="previewZoomIn" type="button" aria-label="Perbesar gambar" title="Perbesar (+)" class="min-w-[44px] min-h-[44px] rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-40 disabled:cursor-not-allowed text-white inline-flex items-center justify-center transition-colors">
+                            <i class="fa-solid fa-plus text-sm"></i>
+                        </button>
+                    </div>
+                    <button id="previewSelectBtn" type="button" class="flex-1 sm:flex-none min-h-[44px] px-4 sm:px-5 rounded-xl bg-brand hover:bg-brand-hover text-white text-sm font-bold inline-flex items-center justify-center gap-2 transition-colors shadow-sm whitespace-nowrap">
+                        <span>Lihat Simulasi</span> <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+
+                <p class="hidden sm:block text-[11px] text-slate-400 text-center">
+                    Scroll atau klik ganda untuk zoom &bull; Geser gambar saat di-zoom &bull; Tekan Esc untuk tutup
+                </p>
+                <p class="sm:hidden text-[11px] text-slate-400 text-center">
+                    Cubit 2 jari atau ketuk ganda untuk zoom &bull; Geser saat di-zoom
+                </p>
+            </div>
+        </div>
     </div>
 
     <script src="config.js"></script>
@@ -425,6 +523,62 @@
         const mobileMenuDrawer = document.getElementById('mobileMenuDrawer');
         const mobileMenuIcon = document.getElementById('mobileMenuIcon');
 
+        // Elemen Modal Preview & Zoom
+        const previewModal = document.getElementById('unitPreviewModal');
+        const previewBackdrop = document.getElementById('previewBackdrop');
+        const previewCloseBtn = document.getElementById('previewCloseBtn');
+        const previewCategory = document.getElementById('previewCategory');
+        const previewTitle = document.getElementById('previewTitle');
+        const previewPrice = document.getElementById('previewPrice');
+        const previewVariantBadge = document.getElementById('previewVariantBadge');
+        const previewVariantDot = document.getElementById('previewVariantDot');
+        const previewVariantName = document.getElementById('previewVariantName');
+        const previewStageWrap = document.getElementById('previewStageWrap');
+        const previewStage = document.getElementById('previewStage');
+        const previewImage = document.getElementById('previewImage');
+        const previewPlaceholderBadge = document.getElementById('previewPlaceholderBadge');
+        const previewZoomBadge = document.getElementById('previewZoomBadge');
+        const previewVariantsWrap = document.getElementById('previewVariantsWrap');
+        const previewVariants = document.getElementById('previewVariants');
+        const previewZoomOut = document.getElementById('previewZoomOut');
+        const previewZoomReset = document.getElementById('previewZoomReset');
+        const previewZoomLabel = document.getElementById('previewZoomLabel');
+        const previewZoomActionHint = document.getElementById('previewZoomActionHint');
+        const previewZoomIn = document.getElementById('previewZoomIn');
+        const previewSelectBtn = document.getElementById('previewSelectBtn');
+
+        const previewState = {
+            isOpen: false,
+            unitId: null,
+            lastFocusedEl: null,
+            scale: 1,
+            tx: 0,
+            ty: 0,
+            minScale: 1,
+            maxScale: 4,
+            step: 0.5,
+            isDragging: false,
+            dragStartX: 0,
+            dragStartY: 0,
+            dragOriginTx: 0,
+            dragOriginTy: 0,
+            isPinching: false,
+            pinchStartDist: 0,
+            pinchStartScale: 1,
+            pinchStartTx: 0,
+            pinchStartTy: 0,
+            pinchStartMidX: 0,
+            pinchStartMidY: 0,
+            touchStartTime: 0,
+            touchStartX: 0,
+            touchStartY: 0,
+            touchMoved: false,
+            lastTapTime: 0,
+            lastTapX: 0,
+            lastTapY: 0,
+            lastTouchEndTime: 0
+        };
+
         // Utilities Format
         const formatRp = (num) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(num) || 0);
         const parseRp = (str) => parseInt(String(str || '').replace(/[^0-9]/g, ''), 10) || 0;
@@ -506,6 +660,7 @@
             }
 
             if (!vehicles.length) {
+                if (previewState.isOpen) closeUnitPreview();
                 const emptyHeading = allUnits.length
                     ? 'Belum ada unit yang ditampilkan saat ini.'
                     : 'Katalog belum memiliki unit.';
@@ -533,7 +688,8 @@
 
             filtered.forEach(({ v, idx }) => {
                 const card = document.createElement('div');
-                card.className = 'group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col';
+                card.className = 'catalog-card group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all flex flex-col min-w-0';
+                card.dataset.unitId = String(v.id);
                 const variants = v.variants || [];
                 const activeVariantIndex = selectedVariants[v.id] || 0;
                 const chosen = variants[activeVariantIndex];
@@ -544,20 +700,22 @@
                 const variantButtons = variants.map((variant, n) => {
                     const safeVariantName = escapeHtml(variant.name);
                     const safeColor = escapeHtml(variant.color || '#cc0000');
-                    return `<button type="button" aria-label="Warna ${safeVariantName}" title="${safeVariantName}" onclick="pilihWarna(${Number(v.id)},${n},this)" class="w-6 h-6 rounded-full border-2 ${n === activeVariantIndex ? 'border-slate-900' : 'border-white shadow'}" style="background:${safeColor}"></button>`;
+                    const isSelected = n === activeVariantIndex;
+                    return `<button type="button" aria-label="Warna ${safeVariantName}" aria-pressed="${isSelected}" title="${safeVariantName}" onclick="pilihWarna(${Number(v.id)},${n},this)" class="swatch-btn w-11 h-11 sm:w-7 sm:h-7 rounded-full inline-flex items-center justify-center shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"><span class="swatch-dot block w-6 h-6 rounded-full border-2 transition-shadow ${isSelected ? 'border-slate-900 ring-2 ring-slate-900/20' : 'border-white shadow'}" style="background:${safeColor}"></span></button>`;
                 }).join('');
 
                 card.innerHTML = `
-                    <div class="relative overflow-hidden bg-[#f5f5f5] aspect-[1.35/1] flex items-center justify-center p-5">
-                        <span class="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">${safeCategory}</span>
+                    <button type="button" onclick="openUnitPreview(${Number(v.id)}, this)" aria-label="Perbesar foto ${safeName}" class="catalog-preview-trigger relative overflow-hidden bg-[#f5f5f5] aspect-[1.35/1] w-full flex items-center justify-center p-4 sm:p-5 cursor-zoom-in focus:outline-none">
+                        <span class="pointer-events-none absolute left-3 sm:left-4 top-3 sm:top-4 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-600 shadow-sm">${safeCategory}</span>
+                        <span class="pointer-events-none absolute right-3 top-3 w-8 h-8 rounded-full bg-white/90 text-slate-700 shadow-sm flex items-center justify-center text-xs group-hover:bg-brand group-hover:text-white transition-colors" aria-hidden="true"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
                         <img src="${escapeHtml(image)}" alt="${safeAlt}" onerror="applyDriveImageFallback(this)" class="catalog-photo w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
-                    </div>
-                    <div class="p-5 flex flex-col flex-1">
-                        <h3 class="text-lg font-extrabold text-slate-900">${safeName}</h3>
+                    </button>
+                    <div class="p-4 sm:p-5 flex flex-col flex-1 min-w-0">
+                        <h3 class="leading-snug"><button type="button" onclick="openUnitPreview(${Number(v.id)}, this)" class="text-left text-lg font-extrabold text-slate-900 hover:text-brand transition-colors focus:outline-none focus-visible:underline">${safeName}</button></h3>
                         <p class="mt-1 text-xs text-slate-500">Harga OTR mulai</p>
-                        <p class="text-base text-brand font-extrabold mb-3">${formatRp(v.price)}</p>
-                        <div class="flex gap-2 min-h-7 mb-4">${variantButtons}</div>
-                        <button type="button" onclick="pilihMotor(${idx})" class="mt-auto w-full bg-brand hover:bg-brand-hover text-white text-sm font-bold py-3 rounded-xl transition-colors">Lihat simulasi <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                        <p class="text-base text-brand font-extrabold mb-2 sm:mb-3 tabular-nums">${formatRp(v.price)}</p>
+                        <div class="flex flex-wrap items-center gap-0.5 sm:gap-1.5 min-h-[44px] sm:min-h-7 mb-3 sm:mb-4 -ml-1.5 sm:ml-0">${variantButtons}</div>
+                        <button type="button" onclick="pilihMotor(${idx})" class="mt-auto w-full min-h-[44px] bg-brand hover:bg-brand-hover text-white text-sm font-bold py-3 rounded-xl transition-colors">Lihat simulasi <i class="fa-solid fa-arrow-right ml-1"></i></button>
                     </div>
                 `;
                 elGrid.appendChild(card);
@@ -567,6 +725,15 @@
                 option.text = v.name;
                 elSelect.appendChild(option);
             });
+
+            if (previewState.isOpen) {
+                const stillVisible = vehicles.find(u => Number(u.id) === Number(previewState.unitId));
+                if (!stillVisible) {
+                    closeUnitPreview();
+                } else {
+                    renderPreviewContent(stillVisible, { preserveTransform: true });
+                }
+            }
 
             const preserved = filtered.find(({ v }) => v.id === previousSelectedId);
             const target = preserved || filtered[0];
@@ -584,12 +751,13 @@
         };
 
         window.pilihWarna = (id, index, button) => {
-            const unit = vehicles.find(v => v.id === id);
+            const numericId = Number(id);
+            const unit = vehicles.find(v => Number(v.id) === numericId);
             const variant = unit?.variants?.[index];
             if (!unit || !variant) return;
-            selectedVariants[id] = index;
+            selectedVariants[unit.id] = index;
             const img = sanitizeImageUrl(variant.img || unit.img);
-            const card = button?.closest('.group');
+            const card = button?.closest('.catalog-card') || elGrid.querySelector(`[data-unit-id="${numericId}"]`);
             if (card) {
                 const photo = card.querySelector('.catalog-photo');
                 if (photo) {
@@ -597,12 +765,203 @@
                     photo.src = img;
                     photo.alt = `${unit.name} - ${variant.name}`;
                 }
-                card.querySelectorAll('[aria-label^="Warna "]').forEach((b, n) => {
-                    b.className = `w-6 h-6 rounded-full border-2 ${n === index ? 'border-slate-900' : 'border-white shadow'}`;
+                card.querySelectorAll('.swatch-btn').forEach((b, n) => {
+                    const isSelected = n === index;
+                    b.setAttribute('aria-pressed', String(isSelected));
+                    const dot = b.querySelector('.swatch-dot');
+                    if (dot) {
+                        dot.className = `swatch-dot block w-6 h-6 rounded-full border-2 transition-shadow ${isSelected ? 'border-slate-900 ring-2 ring-slate-900/20' : 'border-white shadow'}`;
+                    }
                 });
             }
-            if (Number(elSelect.dataset.selectedId) === id) {
+            if (previewState.isOpen && Number(previewState.unitId) === numericId) {
+                renderPreviewContent(unit, { preserveTransform: true });
+            }
+            if (Number(elSelect.dataset.selectedId) === numericId) {
                 updateKalkulator();
+            }
+        };
+
+        // Preview Unit & Zoom/Pan Controls
+        const getPreviewFitBounds = () => {
+            const stageW = previewStage.clientWidth || 1;
+            const stageH = previewStage.clientHeight || 1;
+            const pad = window.innerWidth < 640 ? 24 : 48;
+            const availW = Math.max(1, stageW - pad);
+            const availH = Math.max(1, stageH - pad);
+            const natW = previewImage.naturalWidth || availW;
+            const natH = previewImage.naturalHeight || availH;
+            const ratio = Math.min(availW / natW, availH / natH);
+            return {
+                stageW,
+                stageH,
+                baseW: natW * ratio,
+                baseH: natH * ratio
+            };
+        };
+
+        const clampPreviewPan = (tx, ty, scale) => {
+            if (scale <= 1.001) return { tx: 0, ty: 0 };
+            const { stageW, stageH, baseW, baseH } = getPreviewFitBounds();
+            const limitX = baseW * scale > stageW
+                ? Math.max(0, (baseW * scale - stageW) / 2 + 24)
+                : Math.max(0, ((stageW * (scale - 1)) / 2) * 0.45);
+            const limitY = baseH * scale > stageH
+                ? Math.max(0, (baseH * scale - stageH) / 2 + 24)
+                : Math.max(0, ((stageH * (scale - 1)) / 2) * 0.45);
+            return {
+                tx: Math.min(limitX, Math.max(-limitX, tx)),
+                ty: Math.min(limitY, Math.max(-limitY, ty))
+            };
+        };
+
+        const formatZoomLabel = (scale) => {
+            const rounded = Math.round(scale * 10) / 10;
+            return `${Number.isInteger(rounded) ? rounded : rounded.toFixed(1)}×`;
+        };
+
+        const applyPreviewTransform = ({ animate = false } = {}) => {
+            const clamped = clampPreviewPan(previewState.tx, previewState.ty, previewState.scale);
+            previewState.tx = clamped.tx;
+            previewState.ty = clamped.ty;
+
+            previewImage.classList.toggle('is-animating', Boolean(animate));
+            previewImage.style.transform = `translate3d(${previewState.tx.toFixed(2)}px, ${previewState.ty.toFixed(2)}px, 0) scale(${previewState.scale.toFixed(4)})`;
+
+            const isZoomed = previewState.scale > 1.01;
+            previewStage.classList.toggle('cursor-zoom-in', !isZoomed && !previewState.isDragging);
+            previewStage.classList.toggle('cursor-grab', isZoomed && !previewState.isDragging);
+            previewStage.classList.toggle('cursor-grabbing', isZoomed && previewState.isDragging);
+
+            previewZoomLabel.textContent = formatZoomLabel(previewState.scale);
+            if (previewZoomActionHint) {
+                previewZoomActionHint.textContent = isZoomed ? 'Reset' : 'Fit';
+                previewZoomActionHint.className = isZoomed ? 'text-red-300 font-semibold' : 'text-slate-300 font-medium';
+            }
+            previewZoomBadge.textContent = `${Math.round(previewState.scale * 100)}%`;
+            previewZoomBadge.classList.toggle('hidden', !isZoomed);
+            previewZoomOut.disabled = previewState.scale <= previewState.minScale + 0.01;
+            previewZoomIn.disabled = previewState.scale >= previewState.maxScale - 0.01;
+        };
+
+        const setPreviewZoom = (nextScale, clientX = null, clientY = null, { animate = true } = {}) => {
+            const prevScale = previewState.scale;
+            const targetScale = Math.min(previewState.maxScale, Math.max(previewState.minScale, nextScale));
+            if (targetScale <= 1.001) {
+                previewState.scale = 1;
+                previewState.tx = 0;
+                previewState.ty = 0;
+                applyPreviewTransform({ animate });
+                return;
+            }
+            if (clientX !== null && clientY !== null) {
+                const rect = previewStage.getBoundingClientRect();
+                const px = clientX - (rect.left + rect.width / 2);
+                const py = clientY - (rect.top + rect.height / 2);
+                const ratio = targetScale / prevScale;
+                previewState.tx = px - (px - previewState.tx) * ratio;
+                previewState.ty = py - (py - previewState.ty) * ratio;
+            } else {
+                const ratio = targetScale / prevScale;
+                previewState.tx *= ratio;
+                previewState.ty *= ratio;
+            }
+            previewState.scale = targetScale;
+            applyPreviewTransform({ animate });
+        };
+
+        const resetPreviewZoom = ({ animate = true } = {}) => {
+            previewState.scale = 1;
+            previewState.tx = 0;
+            previewState.ty = 0;
+            applyPreviewTransform({ animate });
+        };
+
+        const renderPreviewContent = (unit, { preserveTransform = false } = {}) => {
+            const variants = Array.isArray(unit.variants) ? unit.variants : [];
+            const activeIdx = Math.min(selectedVariants[unit.id] || 0, Math.max(0, variants.length - 1));
+            const chosen = variants[activeIdx];
+            const imageUrl = sanitizeImageUrl(chosen?.img || unit.img);
+            const isPlaceholder = isPlaceholderImage(imageUrl);
+
+            previewCategory.textContent = categoryOf(unit);
+            previewTitle.textContent = unit.name;
+            previewPrice.textContent = formatRp(unit.price);
+
+            if (chosen) {
+                previewVariantDot.style.background = chosen.color || '#cc0000';
+                previewVariantName.textContent = chosen.name;
+                previewVariantBadge.classList.remove('hidden');
+            } else {
+                previewVariantBadge.classList.add('hidden');
+            }
+
+            previewPlaceholderBadge.classList.toggle('hidden', !isPlaceholder);
+
+            if (previewImage.getAttribute('src') !== imageUrl) {
+                previewImage.dataset.driveFallbackTried = '';
+                previewImage.src = imageUrl;
+            }
+            previewImage.alt = chosen ? `${unit.name} - ${chosen.name}` : unit.name;
+
+            if (variants.length) {
+                previewVariantsWrap.classList.remove('hidden');
+                previewVariants.innerHTML = variants.map((variant, n) => {
+                    const isSelected = n === activeIdx;
+                    const safeVariantName = escapeHtml(variant.name);
+                    const safeColor = escapeHtml(variant.color || '#cc0000');
+                    return `<button type="button" onclick="pilihWarna(${Number(unit.id)},${n},null)" aria-pressed="${isSelected}" class="min-h-[44px] px-3 py-2 rounded-xl border text-xs font-semibold inline-flex items-center gap-2 shrink-0 whitespace-nowrap transition-colors ${isSelected ? 'bg-white text-slate-900 border-white shadow-sm' : 'bg-white/10 text-slate-100 border-white/15 hover:bg-white/20'}"><span class="w-4 h-4 rounded-full border ${isSelected ? 'border-slate-900/40' : 'border-white/70'} shrink-0" style="background:${safeColor}"></span><span>${safeVariantName}</span></button>`;
+                }).join('');
+            } else {
+                previewVariantsWrap.classList.add('hidden');
+                previewVariants.innerHTML = '';
+            }
+
+            if (preserveTransform) {
+                applyPreviewTransform({ animate: false });
+            } else {
+                resetPreviewZoom({ animate: false });
+            }
+        };
+
+        window.openUnitPreview = (id, triggerEl = null) => {
+            const numericId = Number(id);
+            const unit = vehicles.find(v => Number(v.id) === numericId);
+            if (!unit || unit.hidden === true) return;
+            if (!mobileMenuDrawer.classList.contains('hidden')) {
+                setMobileMenuOpen(false);
+            }
+            previewState.isOpen = true;
+            previewState.unitId = numericId;
+            previewState.lastFocusedEl = triggerEl || document.activeElement;
+            previewState.isDragging = false;
+            previewState.isPinching = false;
+            previewState.lastTapTime = 0;
+
+            renderPreviewContent(unit, { preserveTransform: false });
+            previewModal.classList.remove('hidden');
+            document.documentElement.classList.add('overflow-hidden');
+            document.body.classList.add('overflow-hidden');
+            requestAnimationFrame(() => {
+                applyPreviewTransform({ animate: false });
+                previewCloseBtn.focus({ preventScroll: true });
+            });
+        };
+
+        const closeUnitPreview = () => {
+            if (!previewState.isOpen) return;
+            previewState.isOpen = false;
+            previewState.unitId = null;
+            previewState.isDragging = false;
+            previewState.isPinching = false;
+            previewModal.classList.add('hidden');
+            document.documentElement.classList.remove('overflow-hidden');
+            document.body.classList.remove('overflow-hidden');
+            resetPreviewZoom({ animate: false });
+            const returnEl = previewState.lastFocusedEl;
+            previewState.lastFocusedEl = null;
+            if (returnEl && typeof returnEl.focus === 'function' && document.contains(returnEl)) {
+                returnEl.focus({ preventScroll: true });
             }
         };
 
@@ -674,7 +1033,7 @@
             supported.forEach(t => {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'tenor-btn w-full border-2 border-gray-200 text-slate-600 bg-white py-2 md:py-2.5 rounded-xl text-xs font-bold transition-all';
+                btn.className = 'tenor-btn w-full min-h-[44px] sm:min-h-0 border-2 border-gray-200 text-slate-600 bg-white py-2.5 rounded-xl text-sm sm:text-xs font-bold transition-all';
                 btn.innerText = String(t);
                 btn.onclick = () => setTenor(t, btn);
                 elTenorContainer.appendChild(btn);
@@ -891,7 +1250,214 @@
                 setMobileMenuOpen(false);
             }
         });
+        // Preview Modal Events
+        previewImage.addEventListener('load', () => {
+            if (previewState.isOpen) applyPreviewTransform({ animate: false });
+        });
+        previewCloseBtn.addEventListener('click', closeUnitPreview);
+        previewModal.addEventListener('click', (event) => {
+            if (event.target === previewModal || event.target === previewBackdrop || event.target === previewStageWrap) {
+                closeUnitPreview();
+            }
+        });
+        previewZoomIn.addEventListener('click', () => {
+            setPreviewZoom(previewState.scale + previewState.step, null, null, { animate: true });
+        });
+        previewZoomOut.addEventListener('click', () => {
+            setPreviewZoom(previewState.scale - previewState.step, null, null, { animate: true });
+        });
+        previewZoomReset.addEventListener('click', () => {
+            resetPreviewZoom({ animate: true });
+        });
+        previewSelectBtn.addEventListener('click', () => {
+            const unitId = previewState.unitId;
+            const idx = vehicles.findIndex(v => Number(v.id) === Number(unitId));
+            closeUnitPreview();
+            if (idx >= 0) window.pilihMotor(idx);
+        });
+
+        // Desktop Wheel Zoom (anchored at cursor)
+        previewStage.addEventListener('wheel', (event) => {
+            if (!previewState.isOpen) return;
+            event.preventDefault();
+            const factor = event.deltaY < 0 ? 1.25 : 0.8;
+            setPreviewZoom(previewState.scale * factor, event.clientX, event.clientY, { animate: false });
+        }, { passive: false });
+
+        // Desktop Double-Click Toggle Zoom
+        previewStage.addEventListener('dblclick', (event) => {
+            if (!previewState.isOpen) return;
+            if (Date.now() - previewState.lastTouchEndTime < 500) return;
+            event.preventDefault();
+            if (previewState.scale > 1.05) {
+                resetPreviewZoom({ animate: true });
+            } else {
+                setPreviewZoom(2.2, event.clientX, event.clientY, { animate: true });
+            }
+        });
+
+        // Desktop Mouse Drag / Pan
+        previewStage.addEventListener('mousedown', (event) => {
+            if (!previewState.isOpen || event.button !== 0 || previewState.scale <= 1.01) return;
+            event.preventDefault();
+            previewState.isDragging = true;
+            previewState.dragStartX = event.clientX;
+            previewState.dragStartY = event.clientY;
+            previewState.dragOriginTx = previewState.tx;
+            previewState.dragOriginTy = previewState.ty;
+            applyPreviewTransform({ animate: false });
+        });
+        window.addEventListener('mousemove', (event) => {
+            if (!previewState.isOpen || !previewState.isDragging) return;
+            previewState.tx = previewState.dragOriginTx + (event.clientX - previewState.dragStartX);
+            previewState.ty = previewState.dragOriginTy + (event.clientY - previewState.dragStartY);
+            applyPreviewTransform({ animate: false });
+        });
+        window.addEventListener('mouseup', () => {
+            if (!previewState.isDragging) return;
+            previewState.isDragging = false;
+            applyPreviewTransform({ animate: false });
+        });
+
+        // Mobile Touch: Pinch-to-Zoom, 1-Finger Pan, Double-Tap Toggle
+        const getTouchDistance = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+        const getTouchMidpoint = (t1, t2) => {
+            const rect = previewStage.getBoundingClientRect();
+            return {
+                x: (t1.clientX + t2.clientX) / 2 - (rect.left + rect.width / 2),
+                y: (t1.clientY + t2.clientY) / 2 - (rect.top + rect.height / 2)
+            };
+        };
+
+        previewStage.addEventListener('touchstart', (event) => {
+            if (!previewState.isOpen) return;
+            if (event.touches.length === 2) {
+                event.preventDefault();
+                previewState.isDragging = false;
+                previewState.isPinching = true;
+                previewState.touchMoved = true;
+                previewState.pinchStartDist = Math.max(1, getTouchDistance(event.touches[0], event.touches[1]));
+                const mid = getTouchMidpoint(event.touches[0], event.touches[1]);
+                previewState.pinchStartMidX = mid.x;
+                previewState.pinchStartMidY = mid.y;
+                previewState.pinchStartScale = previewState.scale;
+                previewState.pinchStartTx = previewState.tx;
+                previewState.pinchStartTy = previewState.ty;
+            } else if (event.touches.length === 1) {
+                const t = event.touches[0];
+                previewState.touchStartTime = Date.now();
+                previewState.touchStartX = t.clientX;
+                previewState.touchStartY = t.clientY;
+                previewState.touchMoved = false;
+                if (previewState.scale > 1.01) {
+                    event.preventDefault();
+                    previewState.isDragging = true;
+                    previewState.dragStartX = t.clientX;
+                    previewState.dragStartY = t.clientY;
+                    previewState.dragOriginTx = previewState.tx;
+                    previewState.dragOriginTy = previewState.ty;
+                    applyPreviewTransform({ animate: false });
+                }
+            }
+        }, { passive: false });
+
+        previewStage.addEventListener('touchmove', (event) => {
+            if (!previewState.isOpen) return;
+            if (event.touches.length === 2 && previewState.isPinching) {
+                event.preventDefault();
+                const dist = getTouchDistance(event.touches[0], event.touches[1]);
+                const mid = getTouchMidpoint(event.touches[0], event.touches[1]);
+                const nextScale = Math.min(
+                    previewState.maxScale,
+                    Math.max(previewState.minScale, previewState.pinchStartScale * (dist / previewState.pinchStartDist))
+                );
+                const ratio = nextScale / previewState.pinchStartScale;
+                previewState.scale = nextScale;
+                previewState.tx = mid.x - (previewState.pinchStartMidX - previewState.pinchStartTx) * ratio;
+                previewState.ty = mid.y - (previewState.pinchStartMidY - previewState.pinchStartTy) * ratio;
+                applyPreviewTransform({ animate: false });
+            } else if (event.touches.length === 1) {
+                const t = event.touches[0];
+                if (Math.hypot(t.clientX - previewState.touchStartX, t.clientY - previewState.touchStartY) > 10) {
+                    previewState.touchMoved = true;
+                }
+                if (previewState.isDragging && previewState.scale > 1.01) {
+                    event.preventDefault();
+                    previewState.tx = previewState.dragOriginTx + (t.clientX - previewState.dragStartX);
+                    previewState.ty = previewState.dragOriginTy + (t.clientY - previewState.dragStartY);
+                    applyPreviewTransform({ animate: false });
+                }
+            }
+        }, { passive: false });
+
+        previewStage.addEventListener('touchend', (event) => {
+            if (!previewState.isOpen) return;
+            const now = Date.now();
+            previewState.lastTouchEndTime = now;
+            if (previewState.isPinching && event.touches.length < 2) {
+                previewState.isPinching = false;
+                if (event.touches.length === 1 && previewState.scale > 1.01) {
+                    const t = event.touches[0];
+                    previewState.isDragging = true;
+                    previewState.dragStartX = t.clientX;
+                    previewState.dragStartY = t.clientY;
+                    previewState.dragOriginTx = previewState.tx;
+                    previewState.dragOriginTy = previewState.ty;
+                } else if (previewState.scale <= 1.02) {
+                    resetPreviewZoom({ animate: true });
+                }
+                applyPreviewTransform({ animate: false });
+                return;
+            }
+            if (previewState.isDragging && event.touches.length === 0) {
+                previewState.isDragging = false;
+                applyPreviewTransform({ animate: false });
+            }
+            if (event.touches.length === 0 && event.changedTouches.length === 1 && !previewState.touchMoved && (now - previewState.touchStartTime < 300)) {
+                const t = event.changedTouches[0];
+                const isDoubleTap = (now - previewState.lastTapTime < 320) && (Math.hypot(t.clientX - previewState.lastTapX, t.clientY - previewState.lastTapY) < 35);
+                if (isDoubleTap) {
+                    previewState.lastTapTime = 0;
+                    if (previewState.scale > 1.05) {
+                        resetPreviewZoom({ animate: true });
+                    } else {
+                        setPreviewZoom(2.2, t.clientX, t.clientY, { animate: true });
+                    }
+                } else {
+                    previewState.lastTapTime = now;
+                    previewState.lastTapX = t.clientX;
+                    previewState.lastTapY = t.clientY;
+                }
+            }
+        });
+
+        previewStage.addEventListener('touchcancel', () => {
+            previewState.isPinching = false;
+            previewState.isDragging = false;
+            applyPreviewTransform({ animate: false });
+        });
+
+        window.addEventListener('resize', () => {
+            if (previewState.isOpen) applyPreviewTransform({ animate: false });
+        });
+
         document.addEventListener('keydown', (event) => {
+            if (previewState.isOpen) {
+                if (event.key === 'Escape') {
+                    event.preventDefault();
+                    closeUnitPreview();
+                } else if (event.key === '+' || event.key === '=') {
+                    event.preventDefault();
+                    setPreviewZoom(previewState.scale + previewState.step, null, null, { animate: true });
+                } else if (event.key === '-' || event.key === '_') {
+                    event.preventDefault();
+                    setPreviewZoom(previewState.scale - previewState.step, null, null, { animate: true });
+                } else if (event.key === '0') {
+                    event.preventDefault();
+                    resetPreviewZoom({ animate: true });
+                }
+                return;
+            }
             if (event.key === 'Escape' && !mobileMenuDrawer.classList.contains('hidden')) {
                 setMobileMenuOpen(false);
             }
