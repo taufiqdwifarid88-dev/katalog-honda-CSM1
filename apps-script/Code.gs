@@ -17,9 +17,108 @@ var SHEET_SETTINGS = 'Settings';
 var SHEET_UNITS = 'Units';
 var SHEET_CREDIT = 'CreditSchemes';
 var MAX_CELL_CHARS = 49000;
+var DEFAULT_DRIVE_FOLDER_ID = '1KPoBMA8TpYo1kQEdNgRWNPW9_ShwS5KP';
+var MAX_DRIVE_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+var ALLOWED_IMAGE_MIME = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp'
+};
 
 // Opsional: bisa isi token di sini atau lebih aman lewat Script Properties (key: ADMIN_TOKEN)
 var FALLBACK_ADMIN_TOKEN = '';
+
+function getDriveFolderId_() {
+  try {
+    var propFolder = PropertiesService.getScriptProperties().getProperty('DRIVE_FOLDER_ID');
+    if (propFolder && String(propFolder).trim()) {
+      return String(propFolder).trim();
+    }
+  } catch (err) {
+    // Abaikan jika ScriptProperties belum tersedia
+  }
+  return String(DEFAULT_DRIVE_FOLDER_ID || '').trim();
+}
+
+function sanitizeFileSlug_(value, fallback) {
+  var slug = String(value || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  return slug || (fallback || 'image');
+}
+
+function uploadImageToDrive_(body) {
+  var folderId = getDriveFolderId_();
+  if (!folderId) {
+    return { ok: false, error: 'DRIVE_FOLDER_ID belum dikonfigurasi.' };
+  }
+
+  var rawMime = String(body.mimeType || '').trim().toLowerCase();
+  if (rawMime === 'image/jpg') rawMime = 'image/jpeg';
+  var ext = ALLOWED_IMAGE_MIME[rawMime];
+  if (!ext) {
+    return {
+      ok: false,
+      error: 'Format gambar tidak didukung (' + (rawMime || 'kosong') + '). Gunakan JPEG, PNG, atau WebP.'
+    };
+  }
+
+  var rawBase64 = String(body.base64Data || '').trim();
+  if (!rawBase64) {
+    return { ok: false, error: 'Data gambar (base64Data) kosong.' };
+  }
+  // Hapus prefix data URL jika dikirim bersama header
+  var commaIdx = rawBase64.indexOf(',');
+  if (rawBase64.indexOf('data:') === 0 && commaIdx > 0) {
+    rawBase64 = rawBase64.slice(commaIdx + 1);
+  }
+  rawBase64 = rawBase64.replace(/\s+/g, '');
+
+  // Cek estimasi ukuran sebelum decode (base64 ~4/3 ukuran byte asli)
+  if (rawBase64.length > Math.ceil(MAX_DRIVE_IMAGE_BYTES * 4 / 3) + 1024) {
+    return { ok: false, error: 'Ukuran gambar melebihi batas maksimal 10 MB.' };
+  }
+
+  var bytes;
+  try {
+    bytes = Utilities.base64Decode(rawBase64);
+  } catch (err) {
+    return { ok: false, error: 'Data base64 gambar tidak valid.' };
+  }
+  if (!bytes || !bytes.length) {
+    return { ok: false, error: 'File gambar kosong.' };
+  }
+  if (bytes.length > MAX_DRIVE_IMAGE_BYTES) {
+    return { ok: false, error: 'Ukuran gambar melebihi batas maksimal 10 MB.' };
+  }
+
+  var unitSlug = body.unitName ? sanitizeFileSlug_(body.unitName, 'unit') : '';
+  var variantSlug = body.variantName ? sanitizeFileSlug_(body.variantName, '') : '';
+  var baseFromFile = body.fileName ? sanitizeFileSlug_(String(body.fileName).replace(/\.[^.]+$/, ''), 'motor') : 'motor';
+  var nameParts = [];
+  if (unitSlug) nameParts.push(unitSlug);
+  if (variantSlug) nameParts.push(variantSlug);
+  if (!nameParts.length) nameParts.push(baseFromFile);
+  nameParts.push(String(new Date().getTime()));
+  var finalName = nameParts.join('-') + ext;
+
+  var folder = DriveApp.getFolderById(folderId);
+  var blob = Utilities.newBlob(bytes, rawMime, finalName);
+  var file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+  var fileId = file.getId();
+  return {
+    ok: true,
+    fileId: fileId,
+    fileName: finalName,
+    url: 'https://lh3.googleusercontent.com/d/' + fileId,
+    viewUrl: file.getUrl(),
+    fallbackUrl: 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1200'
+  };
+}
 
 function getAdminToken_() {
   try {
@@ -170,7 +269,8 @@ function doGet(e) {
         status: 'connected',
         unitCount: unitCount,
         updatedAt: settings.updatedAt || null,
-        requiresToken: hasToken
+        requiresToken: hasToken,
+        driveFolderConfigured: Boolean(getDriveFolderId_())
       });
     }
 
@@ -199,8 +299,8 @@ function doGet(e) {
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
+  var lockAcquired = false;
   try {
-    lock.waitLock(15000);
     var rawBody = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
     var body = JSON.parse(rawBody);
     var requiredToken = getAdminToken_();
@@ -218,9 +318,16 @@ function doPost(e) {
       return jsonResponse_({ ok: true, message: 'Token valid.' });
     }
 
+    if (action === 'uploadImage') {
+      return jsonResponse_(uploadImageToDrive_(body));
+    }
+
     if (action !== 'syncAll') {
       return jsonResponse_({ ok: false, error: 'Action tidak dikenali: ' + action });
     }
+
+    lock.waitLock(15000);
+    lockAcquired = true;
 
     var payload = body.data || {};
     var units = Array.isArray(payload.units) ? payload.units : [];
@@ -333,8 +440,10 @@ function doPost(e) {
       error: err && err.message ? err.message : String(err)
     });
   } finally {
-    try {
-      lock.releaseLock();
-    } catch (ignore) {}
+    if (lockAcquired) {
+      try {
+        lock.releaseLock();
+      } catch (ignore) {}
+    }
   }
 }

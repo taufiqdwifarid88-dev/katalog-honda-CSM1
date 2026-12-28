@@ -235,6 +235,7 @@
 
     <script src="config.js"></script>
     <script src="credit-seed.js"></script>
+    <script src="image-seed.js"></script>
     <!-- Javascript Logic -->
     <script>
         const STORAGE_KEY = 'hondaDealerData';
@@ -312,7 +313,53 @@
             return false;
         };
 
-        const normalizeUnit = (unit) => ({
+        const isPlaceholderImage = (url) => {
+            const raw = String(url || '').trim();
+            return !raw || /placehold\.co/i.test(raw);
+        };
+
+        const extractDriveFileId = (url) => {
+            const raw = String(url || '').trim();
+            let m = raw.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i);
+            if (m) return m[1];
+            m = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+            if (m) return m[1];
+            m = raw.match(/drive\.google\.com\/(?:thumbnail|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i);
+            if (m) return m[1];
+            return '';
+        };
+
+        const getDriveFallbackUrl = (url) => {
+            const id = extractDriveFileId(url);
+            return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1200` : '';
+        };
+
+        window.applyDriveImageFallback = (imgEl) => {
+            if (!imgEl || imgEl.dataset.driveFallbackTried === '1') return;
+            const currentSrc = imgEl.getAttribute('src') || imgEl.src || '';
+            const fallback = getDriveFallbackUrl(currentSrc);
+            if (fallback && fallback !== currentSrc) {
+                imgEl.dataset.driveFallbackTried = '1';
+                imgEl.src = fallback;
+            }
+        };
+
+        const mergeImageSeed = (unit) => {
+            const seedEntry = window.HONDA_IMAGE_SEED?.byId?.[String(unit?.id)];
+            if (!seedEntry) return unit;
+            const next = { ...unit };
+            if (isPlaceholderImage(next.img) && seedEntry.img) {
+                next.img = seedEntry.img;
+            }
+            const existingVariants = Array.isArray(next.variants) ? next.variants : [];
+            const allPlaceholder = !existingVariants.length || existingVariants.every(v => isPlaceholderImage(v?.img));
+            if (allPlaceholder && Array.isArray(seedEntry.variants) && seedEntry.variants.length) {
+                next.variants = seedEntry.variants.map(v => ({ ...v }));
+            }
+            return next;
+        };
+
+        const normalizeUnit = (unit) => mergeImageSeed({
             ...unit,
             hidden: parseHiddenFlag(unit?.hidden)
         });
@@ -503,7 +550,7 @@
                 card.innerHTML = `
                     <div class="relative overflow-hidden bg-[#f5f5f5] aspect-[1.35/1] flex items-center justify-center p-5">
                         <span class="absolute left-4 top-4 rounded-full bg-white px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-600">${safeCategory}</span>
-                        <img src="${escapeHtml(image)}" alt="${safeAlt}" class="catalog-photo w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
+                        <img src="${escapeHtml(image)}" alt="${safeAlt}" onerror="applyDriveImageFallback(this)" class="catalog-photo w-full h-full object-contain group-hover:scale-105 transition-transform duration-500">
                     </div>
                     <div class="p-5 flex flex-col flex-1">
                         <h3 class="text-lg font-extrabold text-slate-900">${safeName}</h3>
@@ -546,6 +593,7 @@
             if (card) {
                 const photo = card.querySelector('.catalog-photo');
                 if (photo) {
+                    photo.dataset.driveFallbackTried = '';
                     photo.src = img;
                     photo.alt = `${unit.name} - ${variant.name}`;
                 }

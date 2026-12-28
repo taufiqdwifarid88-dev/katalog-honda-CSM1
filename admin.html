@@ -408,12 +408,13 @@
                     </label>
                     <div>
                         <label for="unitImage" class="block text-xs font-bold text-slate-600 mb-1 uppercase tracking-wider">Foto Unit (Upload)</label>
-                        <input type="file" id="unitImage" accept="image/*" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:font-semibold">
+                        <input type="file" id="unitImage" accept="image/jpeg,image/png,image/webp,image/*" class="w-full p-2.5 border border-slate-300 rounded-lg focus:border-primary outline-none text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:font-semibold">
                         <label for="unitImageUrl" class="block text-[11px] font-semibold text-slate-500 mt-2 mb-1">Atau gunakan URL / path gambar statis (lebih hemat kuota)</label>
-                        <input type="text" id="unitImageUrl" placeholder="https://... atau assets/images/beat.jpg" class="w-full p-2 border border-slate-300 rounded-lg text-xs outline-none focus:border-primary">
-                        <p class="text-xs text-slate-500 mt-1">Foto upload otomatis dikompres agar muat di localStorage (&lt;5 MB) &amp; sel Google Sheets (&lt;50 ribu karakter).</p>
+                        <input type="text" id="unitImageUrl" placeholder="https://... atau assets/images/beat/..." class="w-full p-2 border border-slate-300 rounded-lg text-xs outline-none focus:border-primary">
+                        <p id="unitUploadModeHint" class="text-xs text-slate-500 mt-1">Jika GAS terhubung, foto diunggah otomatis ke Google Drive dan hanya URL-nya yang disimpan.</p>
+                        <p id="unitImageUploadStatus" role="status" aria-live="polite" class="hidden mt-2 text-xs font-semibold rounded-lg p-2.5 border"></p>
                         <p id="modalStorageWarning" class="hidden mt-2 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2.5"></p>
-                        <img id="unitImagePreview" alt="Pratinjau foto unit" class="hidden mt-3 w-full h-40 object-contain rounded-lg border border-slate-200 bg-slate-50 p-2">
+                        <img id="unitImagePreview" alt="Pratinjau foto unit" onerror="applyDriveImageFallback(this)" class="hidden mt-3 w-full h-40 object-contain rounded-lg border border-slate-200 bg-slate-50 p-2">
                     </div>
                     <div class="border-t border-slate-100 pt-4">
                         <div class="flex items-center justify-between mb-2"><label class="text-xs font-bold text-slate-600 uppercase tracking-wider">Varian warna dan foto</label><button type="button" onclick="addVariantRow()" class="text-xs font-bold text-primary"><i class="fa-solid fa-plus mr-1"></i>Tambah warna</button></div>
@@ -434,6 +435,7 @@
 
     <script src="config.js"></script>
     <script src="credit-seed.js"></script>
+    <script src="image-seed.js"></script>
     <!-- ================= JAVASCRIPT LOGIC ================= -->
     <script>
         const STORAGE_KEY = 'hondaDealerData';
@@ -506,7 +508,53 @@
             return false;
         };
 
-        const normalizeUnit = (unit) => ({
+        const isPlaceholderImage = (url) => {
+            const raw = String(url || '').trim();
+            return !raw || /placehold\.co/i.test(raw);
+        };
+
+        const extractDriveFileId = (url) => {
+            const raw = String(url || '').trim();
+            let m = raw.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]+)/i);
+            if (m) return m[1];
+            m = raw.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+            if (m) return m[1];
+            m = raw.match(/drive\.google\.com\/(?:thumbnail|uc)\?[^#]*\bid=([a-zA-Z0-9_-]+)/i);
+            if (m) return m[1];
+            return '';
+        };
+
+        const getDriveFallbackUrl = (url) => {
+            const id = extractDriveFileId(url);
+            return id ? `https://drive.google.com/thumbnail?id=${id}&sz=w1200` : '';
+        };
+
+        window.applyDriveImageFallback = (imgEl) => {
+            if (!imgEl || imgEl.dataset.driveFallbackTried === '1') return;
+            const currentSrc = imgEl.getAttribute('src') || imgEl.src || '';
+            const fallback = getDriveFallbackUrl(currentSrc);
+            if (fallback && fallback !== currentSrc) {
+                imgEl.dataset.driveFallbackTried = '1';
+                imgEl.src = fallback;
+            }
+        };
+
+        const mergeImageSeed = (unit) => {
+            const seedEntry = window.HONDA_IMAGE_SEED?.byId?.[String(unit?.id)];
+            if (!seedEntry) return unit;
+            const next = { ...unit };
+            if (isPlaceholderImage(next.img) && seedEntry.img) {
+                next.img = seedEntry.img;
+            }
+            const existingVariants = Array.isArray(next.variants) ? next.variants : [];
+            const allPlaceholder = !existingVariants.length || existingVariants.every(v => isPlaceholderImage(v?.img));
+            if (allPlaceholder && Array.isArray(seedEntry.variants) && seedEntry.variants.length) {
+                next.variants = seedEntry.variants.map(v => ({ ...v }));
+            }
+            return next;
+        };
+
+        const normalizeUnit = (unit) => mergeImageSeed({
             ...unit,
             hidden: parseHiddenFlag(unit?.hidden)
         });
@@ -837,7 +885,7 @@
                     const toggleBtnIcon = isHidden ? 'fa-eye' : 'fa-eye-slash';
                     tr.innerHTML = `
                         <td class="p-3 w-20">
-                            <img src="${safeImg}" alt="${safeName}" class="w-16 h-12 object-contain bg-white rounded border border-slate-200 p-1 ${isHidden ? 'opacity-60 grayscale' : ''}">
+                            <img src="${safeImg}" alt="${safeName}" onerror="applyDriveImageFallback(this)" class="w-16 h-12 object-contain bg-white rounded border border-slate-200 p-1 ${isHidden ? 'opacity-60 grayscale' : ''}">
                         </td>
                         <td class="p-3 font-semibold ${isHidden ? 'text-slate-500' : 'text-slate-800'}">${safeName}<div class="text-xs text-slate-500 font-normal">${safeCategory} &middot; ${(u.variants || []).length} varian warna</div></td>
                         <td class="p-3 font-bold ${isHidden ? 'text-slate-500' : 'text-primary'}">${formatRp(u.price)}</td>
@@ -872,15 +920,49 @@
             }
         };
 
+        const setUploadStatus = (message, tone = 'info') => {
+            const el = document.getElementById('unitImageUploadStatus');
+            if (!el) return;
+            if (!message) {
+                el.classList.add('hidden');
+                el.textContent = '';
+                return;
+            }
+            const styles = {
+                info: 'text-sky-800 bg-sky-50 border-sky-200',
+                success: 'text-emerald-800 bg-emerald-50 border-emerald-200',
+                warning: 'text-amber-800 bg-amber-50 border-amber-200',
+                error: 'text-red-800 bg-red-50 border-red-200'
+            };
+            el.className = `mt-2 text-xs font-semibold rounded-lg p-2.5 border ${styles[tone] || styles.info}`;
+            el.textContent = message;
+        };
+
+        const updateUploadModeHint = () => {
+            const hint = document.getElementById('unitUploadModeHint');
+            if (!hint) return;
+            if (getConfiguredEndpoint()) {
+                hint.innerHTML = '<i class="fa-brands fa-google-drive text-primary mr-1"></i> GAS terhubung: saat disimpan, foto akan diunggah ke <strong>Google Drive</strong> dan hanya URL-nya yang disimpan ke katalog.';
+                hint.className = 'text-xs text-sky-700 mt-1';
+            } else {
+                hint.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i> GAS belum terhubung: foto upload dikompres lokal ke <code>localStorage</code>. Hubungkan GAS + Google Drive di menu Integrasi Database agar lebih hemat kuota.';
+                hint.className = 'text-xs text-amber-700 mt-1';
+            }
+        };
+
         const openModalUnit = () => {
             document.getElementById('formUnit').reset();
             document.getElementById('unitId').value = '';
             document.getElementById('unitHidden').checked = false;
             document.getElementById('unitImageUrl').value = '';
-            document.getElementById('unitImagePreview').classList.add('hidden');
-            document.getElementById('unitImagePreview').removeAttribute('src');
+            const preview = document.getElementById('unitImagePreview');
+            preview.dataset.driveFallbackTried = '';
+            preview.classList.add('hidden');
+            preview.removeAttribute('src');
             document.getElementById('unitVariants').innerHTML = '';
             document.getElementById('modalUnitTitle').innerText = 'Tambah Unit Baru';
+            setUploadStatus('');
+            updateUploadModeHint();
             showModalQuotaCheck(0);
             document.getElementById('modalUnit').classList.remove('hidden');
         };
@@ -896,12 +978,15 @@
             document.getElementById('unitImage').value = '';
             document.getElementById('unitImageUrl').value = /^data:/i.test(unit.img || '') ? '' : (unit.img || '');
             const preview = document.getElementById('unitImagePreview');
+            preview.dataset.driveFallbackTried = '';
             preview.src = sanitizeImageUrl(unit.img);
             preview.classList.remove('hidden');
             document.getElementById('unitVariants').innerHTML = '';
             (unit.variants || []).forEach(variant => addVariantRow(variant));
 
             document.getElementById('modalUnitTitle').innerText = 'Edit Unit';
+            setUploadStatus('');
+            updateUploadModeHint();
             showModalQuotaCheck(0);
             document.getElementById('modalUnit').classList.remove('hidden');
         };
@@ -910,7 +995,7 @@
             const row = document.createElement('div');
             row.className = 'variant-row grid grid-cols-1 sm:grid-cols-[1fr_58px_1.2fr_auto] gap-2 items-center rounded-lg border border-slate-200 p-2';
             row.dataset.existingImg = variant.img || '';
-            row.innerHTML = `<input type="text" class="variant-name p-2 border border-slate-300 rounded-md text-sm" placeholder="Nama warna" value="${escapeHtml(variant.name || '')}"><input type="color" class="variant-color h-10 w-full border border-slate-300 rounded-md" value="${escapeHtml(variant.color || '#cc0000')}" aria-label="Warna varian"><input type="file" class="variant-file text-xs" accept="image/*"><button type="button" class="text-slate-400 hover:text-red-500" aria-label="Hapus varian"><i class="fa-solid fa-trash"></i></button><img class="variant-preview hidden col-span-full h-24 object-contain rounded bg-slate-50" alt="Pratinjau varian">`;
+            row.innerHTML = `<input type="text" class="variant-name p-2 border border-slate-300 rounded-md text-sm" placeholder="Nama warna" value="${escapeHtml(variant.name || '')}"><input type="color" class="variant-color h-10 w-full border border-slate-300 rounded-md" value="${escapeHtml(variant.color || '#cc0000')}" aria-label="Warna varian"><input type="file" class="variant-file text-xs" accept="image/jpeg,image/png,image/webp,image/*"><button type="button" class="text-slate-400 hover:text-red-500" aria-label="Hapus varian"><i class="fa-solid fa-trash"></i></button><img class="variant-preview hidden col-span-full h-24 object-contain rounded bg-slate-50" onerror="applyDriveImageFallback(this)" alt="Pratinjau varian">`;
             if (variant.img) {
                 const preview = row.querySelector('.variant-preview');
                 preview.src = sanitizeImageUrl(variant.img);
@@ -921,6 +1006,7 @@
                 const file = event.target.files[0];
                 if (file) {
                     const preview = row.querySelector('.variant-preview');
+                    preview.dataset.driveFallbackTried = '';
                     preview.src = URL.createObjectURL(file);
                     preview.classList.remove('hidden');
                 }
@@ -956,17 +1042,103 @@
             reader.readAsDataURL(file);
         });
 
+        const MAX_DRIVE_UPLOAD_BYTES = 10 * 1024 * 1024;
+        const SUPPORTED_UPLOAD_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+
+        const readFileAsDataUrl = (file) => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('File foto tidak dapat dibaca.'));
+            reader.onload = () => resolve(String(reader.result || ''));
+            reader.readAsDataURL(file);
+        });
+
+        const optimizeForDriveUpload = (file) => new Promise((resolve, reject) => {
+            if (!file || !file.type.startsWith('image/')) {
+                return reject(new Error('Pilih file gambar yang valid (JPEG, PNG, atau WebP).'));
+            }
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('File foto tidak dapat dibaca.'));
+            reader.onload = () => {
+                const img = new Image();
+                img.onerror = () => reject(new Error('Format foto tidak dapat dibuka.'));
+                img.onload = () => {
+                    const maxDim = 1280;
+                    const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.max(1, Math.round(img.width * scale));
+                    canvas.height = Math.max(1, Math.round(img.height * scale));
+                    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.84);
+                    resolve({ mimeType: 'image/jpeg', dataUrl });
+                };
+                img.src = reader.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        const uploadImageToDrive = async (file, { unitName = '', variantName = '' } = {}) => {
+            const endpoint = getConfiguredEndpoint();
+            if (!endpoint) return null;
+            if (!file || !file.type.startsWith('image/')) {
+                throw new Error('Pilih file gambar yang valid (JPEG, PNG, atau WebP).');
+            }
+            if (file.size > MAX_DRIVE_UPLOAD_BYTES) {
+                throw new Error(`Ukuran file "${file.name}" melebihi batas 10 MB.`);
+            }
+
+            let mimeType = file.type.toLowerCase();
+            if (mimeType === 'image/jpg') mimeType = 'image/jpeg';
+            let dataUrl = '';
+            if (!SUPPORTED_UPLOAD_MIME.includes(mimeType) || file.size > 2 * 1024 * 1024) {
+                const opt = await optimizeForDriveUpload(file);
+                mimeType = opt.mimeType;
+                dataUrl = opt.dataUrl;
+            } else {
+                dataUrl = await readFileAsDataUrl(file);
+            }
+            const base64Data = dataUrl.includes(',') ? dataUrl.slice(dataUrl.indexOf(',') + 1) : dataUrl;
+            const label = variantName ? `${unitName} - ${variantName}` : (unitName || file.name);
+            setUploadStatus(`Mengunggah "${label}" ke Google Drive...`, 'info');
+
+            const token = document.getElementById('apiToken')?.value.trim() || getConfiguredToken();
+            const json = await fetchGasJson(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({
+                    action: 'uploadImage',
+                    token: token || '',
+                    fileName: file.name,
+                    mimeType,
+                    base64Data,
+                    unitName,
+                    variantName
+                })
+            });
+            if (!json.url) {
+                throw new Error('Server GAS tidak mengembalikan URL foto Google Drive.');
+            }
+            setUploadStatus(`Berhasil diunggah ke Google Drive (${json.fileName || file.name}).`, 'success');
+            return json;
+        };
+
         document.getElementById('unitImage').addEventListener('change', async (event) => {
             const file = event.target.files[0];
             const preview = document.getElementById('unitImagePreview');
             if (file) {
+                preview.dataset.driveFallbackTried = '';
                 preview.src = URL.createObjectURL(file);
                 preview.classList.remove('hidden');
-                try {
-                    const compressed = await compressLocalImage(file);
-                    showModalQuotaCheck(compressed.length);
-                } catch {
-                    showModalQuotaCheck(file.size);
+                if (getConfiguredEndpoint()) {
+                    setUploadStatus(`"${file.name}" siap diunggah ke Google Drive saat Anda klik Simpan Unit.`, 'info');
+                    showModalQuotaCheck(0);
+                } else {
+                    setUploadStatus('GAS belum terhubung — foto akan dikompres ke localStorage. Hubungkan GAS + Google Drive agar kuota tetap lega.', 'warning');
+                    try {
+                        const compressed = await compressLocalImage(file);
+                        showModalQuotaCheck(compressed.length);
+                    } catch {
+                        showModalQuotaCheck(file.size);
+                    }
                 }
             }
         });
@@ -975,6 +1147,7 @@
             const urlVal = event.target.value.trim();
             const preview = document.getElementById('unitImagePreview');
             if (urlVal && !document.getElementById('unitImage').files[0]) {
+                preview.dataset.driveFallbackTried = '';
                 preview.src = sanitizeImageUrl(urlVal);
                 preview.classList.remove('hidden');
             }
@@ -989,27 +1162,55 @@
             try {
                 const id = document.getElementById('unitId').value;
                 const existing = id ? units.find(u => u.id === Number(id)) : null;
+                const unitName = document.getElementById('unitName').value.trim();
                 const selectedFile = document.getElementById('unitImage').files[0];
                 const urlInput = document.getElementById('unitImageUrl').value.trim();
-                const imageData = selectedFile
-                    ? await compressLocalImage(selectedFile)
-                    : (urlInput ? sanitizeImageUrl(urlInput) : existing?.img);
+                const hasGas = Boolean(getConfiguredEndpoint());
+
+                let imageData = urlInput ? sanitizeImageUrl(urlInput) : existing?.img;
+                let usedDriveUpload = false;
+                if (selectedFile) {
+                    if (hasGas) {
+                        button.innerHTML = '<i class="fa-solid fa-cloud-arrow-up fa-fade"></i> Mengunggah foto...';
+                        const uploaded = await uploadImageToDrive(selectedFile, { unitName });
+                        imageData = uploaded.url;
+                        document.getElementById('unitImageUrl').value = uploaded.url;
+                        usedDriveUpload = true;
+                    } else {
+                        imageData = await compressLocalImage(selectedFile);
+                    }
+                }
                 if (!imageData) throw new Error('Pilih foto unit atau masukkan URL foto terlebih dahulu.');
 
-                const variantResults = await Promise.all([...document.querySelectorAll('.variant-row')].map(async row => {
+                const variantRows = [...document.querySelectorAll('.variant-row')];
+                const variantResults = [];
+                for (let i = 0; i < variantRows.length; i++) {
+                    const row = variantRows[i];
                     const name = row.querySelector('.variant-name').value.trim();
                     const file = row.querySelector('.variant-file').files[0];
                     const existingImg = row.dataset.existingImg || existing?.variants?.find(v => v.name === name)?.img || '';
-                    return {
+                    let variantImg = existingImg;
+                    if (file) {
+                        if (hasGas) {
+                            button.innerHTML = `<i class="fa-solid fa-cloud-arrow-up fa-fade"></i> Varian ${i + 1}/${variantRows.length}...`;
+                            const uploaded = await uploadImageToDrive(file, { unitName, variantName: name || `varian-${i + 1}` });
+                            variantImg = uploaded.url;
+                            row.dataset.existingImg = uploaded.url;
+                            usedDriveUpload = true;
+                        } else {
+                            variantImg = await compressLocalImage(file);
+                        }
+                    }
+                    variantResults.push({
                         name,
                         color: row.querySelector('.variant-color').value,
-                        img: file ? await compressLocalImage(file) : existingImg
-                    };
-                }));
+                        img: variantImg
+                    });
+                }
 
                 const newUnit = {
                     id: id ? parseInt(id, 10) : Date.now(),
-                    name: document.getElementById('unitName').value.trim(),
+                    name: unitName,
                     price: parseFloat(document.getElementById('unitPrice').value),
                     category: document.getElementById('unitCategory').value,
                     hidden: Boolean(document.getElementById('unitHidden').checked),
@@ -1033,13 +1234,16 @@
                 renderCreditTable();
                 const syncResult = await autoSyncToGas();
                 if (syncResult.synced) {
-                    showToast(id ? 'Unit diupdate & tersinkron ke GAS!' : 'Unit ditambahkan & tersinkron ke GAS!');
+                    showToast(usedDriveUpload
+                        ? 'Foto terunggah ke Google Drive & unit tersinkron ke GAS!'
+                        : (id ? 'Unit diupdate & tersinkron ke GAS!' : 'Unit ditambahkan & tersinkron ke GAS!'));
                 } else if (syncResult.configured) {
                     showToast(`Tersimpan lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
                 } else {
                     showToast(id ? 'Unit berhasil diupdate!' : 'Unit baru ditambahkan!');
                 }
             } catch (error) {
+                setUploadStatus(error.message || 'Gagal menyimpan foto.', 'error');
                 showToast(error.message || 'Foto gagal disimpan. Coba file yang lebih kecil.', 'error');
             } finally {
                 button.disabled = false;
