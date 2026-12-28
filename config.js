@@ -3,5 +3,5 @@
 // otomatis menarik data katalog, skema kredit, dan pengaturan terbaru dari Google Sheets.
 // Biarkan kosong ('') jika hanya ingin menggunakan data lokal (credit-seed.js & localStorage).
 window.HONDA_DEALER_CONFIG = {
-    gasEndpoint: ''
+    gasEndpoint: 'https://script.google.com/macros/s/AKfycbxFc2pWyijlCgHpvwdQ1zI5DnUEg8oQtZXNBbu8IGiGM7_2sh4XcGPkF9GXC7Cs4jHr/exec'
 };
