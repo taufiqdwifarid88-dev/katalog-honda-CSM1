@@ -350,6 +350,8 @@ function doGet(e) {
         ok: true,
         empty: true,
         data: null,
+        supportsHidden: true,
+        schemaVersion: 2,
         message: 'Sheet belum berisi data katalog. Silakan Publish dari Admin Panel.'
       });
     }
@@ -357,6 +359,8 @@ function doGet(e) {
     return jsonResponse_({
       ok: true,
       empty: false,
+      supportsHidden: true,
+      schemaVersion: 2,
       data: catalog.data
     });
   } catch (err) {

@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Admin Dashboard - Sistem Pricelist</title>
 
     <!-- Tailwind CSS -->
@@ -331,6 +334,7 @@
                         <span id="gasStatusText">Belum ada endpoint Google Apps Script yang disimpan.</span>
                         <span id="gasStatusBadge" class="px-2.5 py-1 rounded-full font-bold bg-slate-200 text-slate-700 whitespace-nowrap">Lokal Saja</span>
                     </div>
+                    <div id="gasConfigNotice" role="alert" class="hidden rounded-lg border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-900 leading-relaxed"></div>
 
                     <form onsubmit="saveApiSettings(event)" class="space-y-4">
                         <div>
@@ -493,13 +497,27 @@
             }
         };
 
-        const getConfiguredEndpoint = () => {
-            const localUrl = (localStorage.getItem(ENDPOINT_KEY) || '').trim();
-            if (isValidHttpUrl(localUrl)) return localUrl;
-            const sharedUrl = (window.HONDA_DEALER_CONFIG?.gasEndpoint || '').trim();
-            if (isValidHttpUrl(sharedUrl)) return sharedUrl;
-            return '';
+        const getEndpointInfo = () => {
+            let paramUrl = '';
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const candidate = (params.get('gas') || params.get('endpoint') || '').trim();
+                if (isValidHttpUrl(candidate)) paramUrl = candidate;
+            } catch { /* ignore invalid search params */ }
+            const configRaw = (window.HONDA_DEALER_CONFIG?.gasEndpoint || '').trim();
+            const configUrl = isValidHttpUrl(configRaw) ? configRaw : '';
+            let localRaw = '';
+            try { localRaw = (localStorage.getItem(ENDPOINT_KEY) || '').trim(); } catch { localRaw = ''; }
+            const localUrl = isValidHttpUrl(localRaw) ? localRaw : '';
+
+            // Urutan prioritas disamakan dengan index.html agar Admin & Pengunjung/Mobile selalu mengarah ke GAS yang sama
+            const activeUrl = paramUrl || configUrl || localUrl || '';
+            const source = paramUrl ? 'param' : (configUrl ? 'config' : (localUrl ? 'local' : 'none'));
+            const differsFromConfig = Boolean(configUrl && localUrl && localUrl !== configUrl);
+            return { activeUrl, source, paramUrl, configUrl, localUrl, differsFromConfig };
         };
+
+        const getConfiguredEndpoint = () => getEndpointInfo().activeUrl;
 
         const getConfiguredToken = () => (localStorage.getItem(TOKEN_KEY) || '').trim();
 
@@ -615,7 +633,7 @@
             return /action tidak dikenali/i.test(msg) && /setunithidden/i.test(msg);
         };
 
-        const OUTDATED_GAS_MESSAGE = 'Endpoint Google Apps Script masih versi lama (belum mendukung kolom hidden). Perbarui kode apps-script/Code.gs di Apps Script, simpan, lalu Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy.';
+        const OUTDATED_GAS_MESSAGE = 'Endpoint Google Apps Script masih versi lama (belum mendukung kolom hidden). Perubahan visibilitas unit hanya tersimpan lokal di browser ini dan BELUM tersinkron ke perangkat lain/mobile. Perbarui kode apps-script/Code.gs di Apps Script, simpan, lalu Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy.';
 
         const estimateStorageUsage = (candidatePayload) => {
             let totalChars = 0;
@@ -730,6 +748,18 @@
             if (gasBadge) {
                 gasBadge.textContent = current.label;
                 gasBadge.className = `px-2.5 py-1 rounded-full font-bold whitespace-nowrap ${current.badgeCls}`;
+            }
+
+            const configNotice = document.getElementById('gasConfigNotice');
+            if (configNotice) {
+                const info = getEndpointInfo();
+                if (info.differsFromConfig) {
+                    configNotice.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1.5"></i><strong>Perhatian endpoint berbeda:</strong> <code>localStorage</code> menyimpan <code>${escapeHtml(info.localUrl)}</code>, tetapi <code>config.js</code> aktif memakai <code>${escapeHtml(info.configUrl)}</code>. Agar Admin dan pengunjung mobile selalu sinkron, keduanya memakai <code>config.js</code> (kecuali dibuka dengan parameter <code>?gas=...</code>).`;
+                    configNotice.classList.remove('hidden');
+                } else {
+                    configNotice.classList.add('hidden');
+                    configNotice.textContent = '';
+                }
             }
         };
 
@@ -1280,8 +1310,8 @@
                         ? 'Foto terunggah ke Google Drive & unit tersinkron ke GAS!'
                         : (id ? 'Unit diupdate & tersinkron ke GAS!' : 'Unit ditambahkan & tersinkron ke GAS!'));
                 } else if (syncResult.outdated) {
-                    setCatalogGasNotice(`Perubahan unit tersimpan lokal, namun kolom hidden belum ikut tersimpan di Google Sheets. ${OUTDATED_GAS_MESSAGE}`);
-                    showToast(`Tersimpan lokal, namun GAS versi lama (kolom hidden belum didukung). Perbarui & deploy ulang Code.gs.`, 'warning');
+                    setCatalogGasNotice(`Perubahan unit tersimpan di Google Sheets, tetapi kolom hidden belum didukung. ${OUTDATED_GAS_MESSAGE}`);
+                    showToast(`Tersimpan ke GAS, namun Code.gs masih versi lama sehingga status sembunyikan/tampilkan belum tersinkron ke mobile.`, 'warning');
                 } else if (syncResult.configured) {
                     showToast(`Tersimpan lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
                 } else {
@@ -1304,7 +1334,11 @@
                 renderCreditTable();
                 const syncResult = await autoSyncToGas();
                 if (syncResult.synced) {
+                    setCatalogGasNotice('');
                     showToast('Unit dihapus & tersinkron ke GAS!');
+                } else if (syncResult.outdated) {
+                    setCatalogGasNotice(`Unit dihapus di Google Sheets, tetapi kolom hidden belum didukung. ${OUTDATED_GAS_MESSAGE}`);
+                    showToast('Unit dihapus & tersinkron (GAS versi lama: kolom hidden belum didukung).', 'warning');
                 } else if (syncResult.configured) {
                     showToast(`Unit dihapus lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
                 } else {
@@ -1325,10 +1359,10 @@
             const body = document.getElementById('creditTableBody');
             if (!head || !body) return;
             const select = document.getElementById('creditUnitSelect');
-            const selectedId = Number(select.value) || units[0]?.id;
-            select.innerHTML = units.map(u => `<option value="${u.id}">${escapeHtml(u.name)}${parseHiddenFlag(u.hidden) ? ' (Disembunyikan)' : ''}</option>`).join('');
-            if (selectedId && units.some(u => u.id === selectedId)) select.value = String(selectedId);
-            const unit = units.find(u => u.id === Number(select.value));
+            const selectedId = Number(select.value) || Number(units[0]?.id);
+            select.innerHTML = units.map(u => `<option value="${Number(u.id)}">${escapeHtml(u.name)}${parseHiddenFlag(u.hidden) ? ' (Disembunyikan)' : ''}</option>`).join('');
+            if (selectedId && units.some(u => Number(u.id) === selectedId)) select.value = String(selectedId);
+            const unit = units.find(u => Number(u.id) === Number(select.value));
             if (!unit) {
                 head.innerHTML = '';
                 body.innerHTML = '<tr><td class="p-4 text-slate-500">Tambahkan unit terlebih dahulu.</td></tr>';
@@ -1348,7 +1382,7 @@
         };
 
         const addCreditRow = () => {
-            const unit = units.find(u => u.id === Number(document.getElementById('creditUnitSelect').value));
+            const unit = units.find(u => Number(u.id) === Number(document.getElementById('creditUnitSelect').value));
             if (!unit) return;
             const tenors = unit.tenors?.length ? unit.tenors : defaultTenors;
             appendCreditRow(document.getElementById('creditTableBody'), {}, tenors);
@@ -1357,7 +1391,7 @@
         const saveCreditPrices = async () => {
             const targetId = Number(document.getElementById('creditUnitSelect').value);
             const nextUnits = units.map(u => {
-                if (u.id !== targetId) return u;
+                if (Number(u.id) !== targetId) return u;
                 const nextDownPayments = [...document.querySelectorAll('#creditTableBody .credit-plan-row')].map(tr => ({
                     amount: Number(tr.querySelector('.credit-dp').value),
                     payments: Object.fromEntries(
@@ -1375,7 +1409,11 @@
                 renderCreditTable();
                 const syncResult = await autoSyncToGas();
                 if (syncResult.synced) {
+                    setCatalogGasNotice('');
                     showToast('Skema cicilan tersimpan & tersinkron ke GAS!');
+                } else if (syncResult.outdated) {
+                    setCatalogGasNotice(`Skema cicilan tersimpan di Google Sheets, tetapi kolom hidden belum didukung. ${OUTDATED_GAS_MESSAGE}`);
+                    showToast('Skema cicilan tersimpan & tersinkron (GAS versi lama: kolom hidden belum didukung).', 'warning');
                 } else if (syncResult.configured) {
                     showToast(`Skema tersimpan lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
                 } else {
@@ -1432,7 +1470,7 @@
                     const dp = Number(String(row[dpCol]).replace(/[^\d]/g, ''));
                     const tenor = Number(row[tenorCol]);
                     const price = Number(String(row[priceCol]).replace(/[^\d]/g, ''));
-                    const unit = nextUnits.find(u => (id && u.id === id) || (name && u.name.toLowerCase() === name));
+                    const unit = nextUnits.find(u => (id && Number(u.id) === id) || (name && u.name.toLowerCase() === name));
                     if (!unit || !dp || !tenor || !price) return;
                     unit.downPayments = unit.downPayments || [];
                     let plan = unit.downPayments.find(p => p.amount === dp);
@@ -1449,7 +1487,11 @@
                 renderCreditTable();
                 const syncResult = await autoSyncToGas();
                 if (syncResult.synced) {
+                    setCatalogGasNotice('');
                     showToast(`${importedRows} baris skema diimpor & tersinkron ke GAS!`);
+                } else if (syncResult.outdated) {
+                    setCatalogGasNotice(`CSV diimpor & tersinkron ke Google Sheets, tetapi kolom hidden belum didukung. ${OUTDATED_GAS_MESSAGE}`);
+                    showToast(`${importedRows} baris diimpor & tersinkron (GAS versi lama: kolom hidden belum didukung).`, 'warning');
                 } else if (syncResult.configured) {
                     showToast(`${importedRows} baris diimpor lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
                 } else {
@@ -1490,7 +1532,11 @@
                 persist(units, nextData, tenorList);
                 const syncResult = await autoSyncToGas();
                 if (syncResult.synced) {
+                    setCatalogGasNotice('');
                     showToast('Pengaturan web tersimpan & tersinkron ke GAS!');
+                } else if (syncResult.outdated) {
+                    setCatalogGasNotice(`Pengaturan web tersimpan di Google Sheets, tetapi kolom hidden belum didukung. ${OUTDATED_GAS_MESSAGE}`);
+                    showToast('Pengaturan web tersimpan & tersinkron (GAS versi lama: kolom hidden belum didukung).', 'warning');
                 } else if (syncResult.configured) {
                     showToast(`Pengaturan tersimpan lokal, namun sinkronisasi GAS gagal: ${syncResult.error}`, 'warning');
                 } else {
@@ -1523,7 +1569,14 @@
             localStorage.setItem(ENDPOINT_KEY, endpoint);
             localStorage.setItem(TOKEN_KEY, token);
 
-            if (endpoint) {
+            const info = getEndpointInfo();
+            if (endpoint && info.configUrl && endpoint !== info.configUrl && info.source === 'config') {
+                gasState = { status: 'configured', detail: 'config.js aktif dipakai (override lokal tersimpan)', lastSyncAt: null, supportsHidden: null };
+                showToast('Token disimpan. Catatan: config.js aktif memiliki URL berbeda; perbarui config.js agar mobile & admin mengarah ke URL baru.', 'warning');
+            } else if (!endpoint && info.configUrl) {
+                gasState = { status: 'configured', detail: 'Endpoint dari config.js masih aktif', lastSyncAt: null, supportsHidden: null };
+                showToast('Override lokal dikosongkan. Endpoint dari config.js masih aktif untuk admin dan pengunjung.', 'warning');
+            } else if (endpoint) {
                 gasState = { status: 'configured', detail: 'Endpoint tersimpan (klik Test Koneksi)', lastSyncAt: null, supportsHidden: null };
                 setCatalogGasNotice('');
                 showToast('Endpoint & token GAS berhasil disimpan!');
@@ -1582,7 +1635,8 @@
             try {
                 const url = new URL(endpoint);
                 url.searchParams.set('action', 'ping');
-                const json = await fetchGasJson(url.toString(), { method: 'GET', cache: 'no-store' });
+                url.searchParams.set('t', String(Date.now()));
+                const json = await fetchGasJson(url.toString(), { method: 'GET', cache: 'no-store', timeoutMs: 20000 });
                 const unitInfo = typeof json.unitCount === 'number' ? `${json.unitCount} unit di Sheet` : 'terhubung';
                 const authInfo = json.requiresToken ? ' | Token aktif' : '';
                 const supportsHidden = json.supportsHidden === true;
@@ -1630,7 +1684,8 @@
             try {
                 const url = new URL(endpoint);
                 url.searchParams.set('action', 'getCatalog');
-                const json = await fetchGasJson(url.toString(), { method: 'GET', cache: 'no-store' });
+                url.searchParams.set('t', String(Date.now()));
+                const json = await fetchGasJson(url.toString(), { method: 'GET', cache: 'no-store', timeoutMs: 25000 });
                 if (json.empty || !json.data || !Array.isArray(json.data.units) || !json.data.units.length) {
                     gasState = { status: 'connected', detail: 'Terhubung (Sheet masih kosong)', lastSyncAt: new Date().toLocaleTimeString('id-ID') };
                     updateDashboardStats();
@@ -1639,15 +1694,29 @@
                 }
                 const remote = json.data;
                 const remoteHasHiddenField = remote.units.some(u => u && Object.prototype.hasOwnProperty.call(u, 'hidden'));
+                const localHiddenById = new Map();
+                if (!remoteHasHiddenField) {
+                    units.forEach(u => {
+                        if (u && u.id !== undefined) {
+                            localHiddenById.set(Number(u.id), parseHiddenFlag(u.hidden));
+                        }
+                    });
+                }
                 const nextTenors = Array.isArray(remote.tenors) && remote.tenors.length ? remote.tenors : tenorList;
                 const nextData = {
                     ...data,
                     dealerName: remote.dealerName || data.dealerName,
                     whatsapp: remote.whatsapp ? normalizeWhatsapp(remote.whatsapp) : data.whatsapp,
                     heroTitle: remote.heroTitle || data.heroTitle,
-                    heroSubtitle: remote.heroSubtitle || data.heroSubtitle
+                    heroSubtitle: (remote.heroSubtitle !== undefined && remote.heroSubtitle !== '') ? remote.heroSubtitle : data.heroSubtitle,
+                    gasSyncedAt: remote.updatedAt || new Date().toISOString()
                 };
-                const remoteUnits = remote.units.map(normalizeUnit);
+                const remoteUnits = remote.units.map(u => {
+                    if (!remoteHasHiddenField && localHiddenById.has(Number(u?.id))) {
+                        return normalizeUnit({ ...u, hidden: localHiddenById.get(Number(u.id)) });
+                    }
+                    return normalizeUnit(u);
+                });
                 persist(remoteUnits, nextData, nextTenors);
                 populateWebSettingsForm();
                 renderKatalog();
@@ -1669,9 +1738,9 @@
                         lastSyncAt: new Date().toLocaleTimeString('id-ID'),
                         supportsHidden: false
                     };
-                    setCatalogGasNotice(`Data ditarik tanpa kolom hidden. ${OUTDATED_GAS_MESSAGE}`);
+                    setCatalogGasNotice(`Data ditarik tanpa kolom hidden (status hidden lokal dipertahankan). ${OUTDATED_GAS_MESSAGE}`);
                     updateDashboardStats();
-                    showToast(`${remoteUnits.length} unit ditarik, tetapi endpoint GAS belum mengembalikan kolom hidden. Perbarui & deploy ulang Code.gs.`, 'warning');
+                    showToast(`${remoteUnits.length} unit ditarik (hidden lokal dipertahankan), tetapi endpoint GAS belum mengembalikan kolom hidden. Perbarui & deploy ulang Code.gs.`, 'warning');
                 }
             } catch (err) {
                 gasState = { status: 'error', detail: err.message || 'Gagal tarik data', lastSyncAt: null };
@@ -1840,6 +1909,40 @@
             }
         };
 
+        const checkGasStatusOnLoad = async () => {
+            const endpoint = getConfiguredEndpoint();
+            if (!endpoint) return;
+            try {
+                const url = new URL(endpoint);
+                url.searchParams.set('action', 'ping');
+                url.searchParams.set('t', String(Date.now()));
+                const json = await fetchGasJson(url.toString(), { method: 'GET', cache: 'no-store', timeoutMs: 20000 });
+                const unitInfo = typeof json.unitCount === 'number' ? `${json.unitCount} unit di Sheet` : 'terhubung';
+                const authInfo = json.requiresToken ? ' | Token aktif' : '';
+                if (json.supportsHidden === true) {
+                    gasState = {
+                        status: 'connected',
+                        detail: `Terhubung (${unitInfo}${authInfo})`,
+                        lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                        supportsHidden: true
+                    };
+                    setCatalogGasNotice('');
+                } else {
+                    gasState = {
+                        status: 'outdated',
+                        detail: `Terhubung (${unitInfo}${authInfo}) — Code.gs versi lama (belum mendukung hidden/upload Drive)`,
+                        lastSyncAt: new Date().toLocaleTimeString('id-ID'),
+                        supportsHidden: false
+                    };
+                    setCatalogGasNotice(OUTDATED_GAS_MESSAGE);
+                }
+                updateDashboardStats();
+            } catch (err) {
+                gasState = { status: 'error', detail: err.message || 'Gagal menghubungi GAS', lastSyncAt: null, supportsHidden: null };
+                updateDashboardStats();
+            }
+        };
+
         // Init
         window.onload = () => {
             populateWebSettingsForm();
@@ -1848,6 +1951,7 @@
             updateStorageIndicators();
             renderKatalog();
             renderCreditTable();
+            checkGasStatusOnLoad();
         };
     </script>
 </body>

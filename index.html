@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Pricelist & Simulasi Kredit Resmi</title>
 
     <!-- Tailwind CSS -->
@@ -134,9 +137,12 @@
                     </div>
                 </div>
             </div>
-            <div class="mb-5 flex items-center justify-between gap-2 text-xs text-slate-500 min-h-[32px]">
+            <div class="mb-5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 min-h-[32px]">
                 <span id="catalogCount">Menampilkan 0 unit</span>
-                <button id="resetFilterBtn" type="button" class="hidden min-h-[44px] sm:min-h-0 px-2 -mr-2 sm:mr-0 inline-flex items-center font-semibold text-brand hover:underline">Reset filter</button>
+                <div class="flex items-center gap-3">
+                    <span id="catalogSyncStatus" role="status" aria-live="polite" class="hidden inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500"></span>
+                    <button id="resetFilterBtn" type="button" class="hidden min-h-[44px] sm:min-h-0 px-2 -mr-2 sm:mr-0 inline-flex items-center font-semibold text-brand hover:underline">Reset filter</button>
+                </div>
             </div>
 
             <!-- Grid Katalog -->
@@ -186,8 +192,7 @@
                             <span class="text-[10px] font-bold text-brand bg-brand-light px-2 py-0.5 rounded-full">Pilih sesuai pricelist</span>
                         </div>
                         <div class="relative">
-                            <span class="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm font-extrabold text-slate-400">Rp</span>
-                            <select id="inputDp" class="w-full min-h-[48px] border-2 border-gray-200 rounded-xl py-3.5 pl-11 pr-10 text-base font-extrabold text-slate-800 focus:border-brand focus:ring-0 outline-none transition-colors bg-white appearance-none cursor-pointer"></select>
+                            <select id="inputDp" class="w-full min-h-[48px] border-2 border-gray-200 rounded-xl py-3.5 pl-4 pr-10 text-base font-extrabold text-slate-800 focus:border-brand focus:ring-0 outline-none transition-colors bg-white appearance-none cursor-pointer"></select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-gray-500">
                                 <i class="fa-solid fa-chevron-down text-sm"></i>
                             </div>
@@ -197,7 +202,7 @@
                     <!-- Pilihan Tenor (Tombol Horizontal) -->
                     <div>
                         <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Tenor (Bulan)</label>
-                        <div class="grid grid-cols-5 gap-2" id="tenorButtons">
+                        <div class="grid grid-cols-3 gap-2" id="tenorButtons">
                             <!-- Buttons injected by JS -->
                         </div>
                         <input type="hidden" id="inputTenor" value="35">
@@ -215,7 +220,7 @@
 
                         <div class="pt-3 border-t border-slate-700 flex flex-col items-start relative z-10 min-w-0">
                             <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Angsuran per Bulan (Skema Admin)</span>
-                            <span id="resAngsuran" class="text-2xl md:text-3xl font-extrabold text-white text-brand-light break-words leading-tight">Rp 0</span>
+                            <span id="resAngsuran" class="text-2xl md:text-3xl font-extrabold text-brand-light break-words leading-tight">Rp 0</span>
                         </div>
                     </div>
 
@@ -493,6 +498,11 @@
         let currentSimulationSummary = '';
         let currentWaUrl = '#';
         let copyTimer = null;
+        let gasSyncInFlight = false;
+        let initialGasSyncDone = false;
+        let lastGasSyncAttemptMs = 0;
+        const GAS_RESYNC_COOLDOWN_MS = 15000;
+        const GAS_FETCH_TIMEOUT_MS = 25000;
 
         // Elemen DOM
         const elGrid = document.getElementById('catalogGrid');
@@ -504,6 +514,7 @@
         const elSearch = document.getElementById('catalogSearch');
         const elCategory = document.getElementById('catalogCategory');
         const elCount = document.getElementById('catalogCount');
+        const elSyncStatus = document.getElementById('catalogSyncStatus');
         const elResetFilter = document.getElementById('resetFilterBtn');
 
         const resHutang = document.getElementById('resHutang');
@@ -623,16 +634,38 @@
                 el.rel = 'noopener noreferrer';
             });
 
+            const hasGasEndpoint = Boolean(resolveGasEndpoint());
+            const shouldShowDefaultWaNotice = isDefaultWa && (!hasGasEndpoint || initialGasSyncDone);
+
             document.getElementById('footerDealerName').textContent = dealerName;
             document.getElementById('footerWaLabel').textContent = isDefaultWa
-                ? `WhatsApp: +${waNumber} (Default Demo — belum diubah admin)`
+                ? (shouldShowDefaultWaNotice
+                    ? `WhatsApp: +${waNumber} (Default Demo — belum diubah admin)`
+                    : 'Memuat kontak WhatsApp resmi...')
                 : `WhatsApp Resmi: +${waNumber}`;
-            elWaDefaultNotice.classList.toggle('hidden', !isDefaultWa);
+            elWaDefaultNotice.classList.toggle('hidden', !shouldShowDefaultWaNotice);
+        };
+
+        const setCatalogSyncStatus = (mode = 'idle', message = '') => {
+            if (!elSyncStatus) return;
+            if (mode === 'idle') {
+                elSyncStatus.classList.add('hidden');
+                elSyncStatus.innerHTML = '';
+                return;
+            }
+            elSyncStatus.classList.remove('hidden');
+            if (mode === 'loading') {
+                elSyncStatus.className = 'inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500';
+                elSyncStatus.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-brand"></i><span>${escapeHtml(message || 'Menyinkronkan data terbaru...')}</span>`;
+            } else if (mode === 'error') {
+                elSyncStatus.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-2.5 py-1';
+                elSyncStatus.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600"></i><span>${escapeHtml(message || 'Menggunakan cache lokal')}</span> <button type="button" onclick="syncFromGasIfConfigured({ force: true })" class="underline font-bold text-amber-900 hover:text-brand ml-1">Coba lagi</button>`;
+            }
         };
 
         const categoryOf = (vehicle) => vehicle.category || (/cub|revo|supra/i.test(vehicle.name) ? 'Cub' : /sport|cbr|crf|cb150|sonic/i.test(vehicle.name) ? 'Sport' : /ev|icon e|cuv e/i.test(vehicle.name) ? 'EV' : 'Matic');
 
-        const renderCatalog = ({ forceCalculatorRefresh = false } = {}) => {
+        const renderCatalog = ({ forceCalculatorRefresh = false, syncCreditOptions = false } = {}) => {
             const allUnits = (data.units || []).map(normalizeUnit);
             vehicles = allUnits.filter(u => u.hidden !== true);
             tenors = data.tenors || [];
@@ -741,7 +774,7 @@
             elSelect.dataset.selectedId = String(target.v.id);
 
             const unitChanged = target.v.id !== previousSelectedId;
-            if (forceCalculatorRefresh || unitChanged || !elDp.options.length) {
+            if (forceCalculatorRefresh || syncCreditOptions || unitChanged || !elDp.options.length) {
                 setDefaultDp(target.idx, {
                     preferredDp: preserved && !forceCalculatorRefresh ? previousDp : null,
                     preferredTenor: preserved && !forceCalculatorRefresh ? previousTenor : null
@@ -1013,7 +1046,7 @@
             if (!plans.length) {
                 elDp.innerHTML = '<option value="">Belum ada skema DP</option>';
                 elDp.value = '';
-                elTenorContainer.innerHTML = '<p class="col-span-5 text-xs text-slate-400">Belum ada tenor tersedia.</p>';
+                elTenorContainer.innerHTML = '<p class="col-span-3 text-xs text-slate-400">Belum ada tenor tersedia.</p>';
                 elTenorInput.value = '';
                 return;
             }
@@ -1025,7 +1058,7 @@
             const supported = [...new Set(plans.flatMap(plan => Object.keys(plan.payments || {}).map(Number).filter(n => n > 0)))].sort((a, b) => a - b);
             elTenorContainer.innerHTML = '';
             if (!supported.length) {
-                elTenorContainer.innerHTML = '<p class="col-span-5 text-xs text-slate-400">Belum ada tenor tersedia.</p>';
+                elTenorContainer.innerHTML = '<p class="col-span-3 text-xs text-slate-400">Belum ada tenor tersedia.</p>';
                 elTenorInput.value = '';
                 return;
             }
@@ -1163,20 +1196,64 @@
             renderCatalog({ forceCalculatorRefresh: true });
         };
 
-        const syncFromGasIfConfigured = async () => {
-            const endpoint = resolveGasEndpoint();
-            if (!endpoint) return;
+        const fetchCatalogPayload = async (endpoint, timeoutMs = GAS_FETCH_TIMEOUT_MS) => {
             const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 15000);
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
                 const url = new URL(endpoint);
                 url.searchParams.set('action', 'getCatalog');
+                url.searchParams.set('t', String(Date.now()));
                 const response = await fetch(url.toString(), { method: 'GET', cache: 'no-store', signal: controller.signal });
-                if (!response.ok) return;
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
                 const payload = await response.json();
-                if (!payload || payload.ok === false || payload.empty) return;
+                if (!payload || payload.ok === false) {
+                    throw new Error(payload?.error || 'Respons GAS tidak valid');
+                }
+                return payload;
+            } finally {
+                clearTimeout(timer);
+            }
+        };
+
+        const syncFromGasIfConfigured = async ({ force = false } = {}) => {
+            const endpoint = resolveGasEndpoint();
+            if (!endpoint) {
+                initialGasSyncDone = true;
+                setCatalogSyncStatus('idle');
+                renderBrandAndHero();
+                return;
+            }
+            if (gasSyncInFlight) return;
+            if (!force && lastGasSyncAttemptMs && (Date.now() - lastGasSyncAttemptMs < GAS_RESYNC_COOLDOWN_MS)) {
+                return;
+            }
+
+            gasSyncInFlight = true;
+            lastGasSyncAttemptMs = Date.now();
+            setCatalogSyncStatus('loading', 'Menyinkronkan katalog terbaru...');
+            try {
+                let payload;
+                try {
+                    payload = await fetchCatalogPayload(endpoint, GAS_FETCH_TIMEOUT_MS);
+                } catch (firstErr) {
+                    console.warn('Percobaan sinkronisasi GAS pertama gagal, mencoba ulang:', firstErr?.message || firstErr);
+                    payload = await fetchCatalogPayload(endpoint, GAS_FETCH_TIMEOUT_MS);
+                }
+                if (payload.empty) {
+                    initialGasSyncDone = true;
+                    setCatalogSyncStatus('idle');
+                    renderBrandAndHero();
+                    return;
+                }
                 const remote = payload.data || payload;
-                if (!Array.isArray(remote.units) || !remote.units.length) return;
+                if (!Array.isArray(remote.units) || !remote.units.length) {
+                    initialGasSyncDone = true;
+                    setCatalogSyncStatus('idle');
+                    renderBrandAndHero();
+                    return;
+                }
 
                 const remoteHasHiddenField = remote.units.some(u => u && Object.prototype.hasOwnProperty.call(u, 'hidden'));
                 const localHiddenById = new Map();
@@ -1195,7 +1272,7 @@
                     dealerName: remote.dealerName || data.dealerName,
                     whatsapp: remote.whatsapp ? normalizeWhatsapp(remote.whatsapp) : data.whatsapp,
                     heroTitle: remote.heroTitle || data.heroTitle,
-                    heroSubtitle: remote.heroSubtitle || data.heroSubtitle,
+                    heroSubtitle: (remote.heroSubtitle !== undefined && remote.heroSubtitle !== '') ? remote.heroSubtitle : data.heroSubtitle,
                     tenors: Array.isArray(remote.tenors) && remote.tenors.length ? remote.tenors : data.tenors,
                     units: remote.units.map(u => {
                         if (!remoteHasHiddenField && localHiddenById.has(Number(u?.id))) {
@@ -1204,24 +1281,32 @@
                         return normalizeUnit(u);
                     }),
                     seedVersion: 1,
+                    gasEndpoint: endpoint,
                     gasSyncedAt: remote.updatedAt || new Date().toISOString()
                 };
                 try {
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
                 } catch { /* ignore storage quota warning on visitor browser */ }
+                initialGasSyncDone = true;
+                setCatalogSyncStatus('idle');
                 renderBrandAndHero();
-                renderCatalog({ forceCalculatorRefresh: false });
+                renderCatalog({ forceCalculatorRefresh: false, syncCreditOptions: true });
             } catch (err) {
+                initialGasSyncDone = true;
                 console.warn('Sinkronisasi GAS dilewati (menggunakan cache lokal):', err?.message || err);
+                renderBrandAndHero();
+                setCatalogSyncStatus('error', 'Gagal memuat pembaruan (cache lokal)');
             } finally {
-                clearTimeout(timer);
+                gasSyncInFlight = false;
             }
         };
+
+        window.syncFromGasIfConfigured = syncFromGasIfConfigured;
 
         const init = () => {
             renderBrandAndHero();
             renderCatalog({ forceCalculatorRefresh: true });
-            syncFromGasIfConfigured();
+            syncFromGasIfConfigured({ force: true });
         };
 
         // Event Listeners
@@ -1481,6 +1566,16 @@
 
         window.addEventListener('storage', (event) => {
             if (event.key === STORAGE_KEY) refreshFromStorage();
+        });
+
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted) syncFromGasIfConfigured({ force: true });
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                syncFromGasIfConfigured({ force: false });
+            }
         });
 
         // Init App
