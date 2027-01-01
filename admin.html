@@ -297,6 +297,21 @@
                             </div>
                         </div>
 
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <label for="webLogoUrl" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Logo Perusahaan (URL)</label>
+                                <input type="url" id="webLogoUrl" placeholder="https://... atau URL Google Drive" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none text-sm">
+                                <label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer"><i class="fa-solid fa-upload"></i> Upload logo ke Google Drive<input id="webLogoFile" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="uploadWebLogo(event)"></label>
+                                <img id="webLogoPreview" alt="Pratinjau logo" class="hidden mt-3 h-16 max-w-full object-contain rounded border border-slate-200 bg-slate-50 p-2" onerror="applyDriveImageFallback(this)">
+                            </div>
+                            <div>
+                                <label for="webAccentColor" class="block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider">Warna Aksen</label>
+                                <div class="flex items-center gap-3"><input id="webAccentColor" type="color" value="#cc0000" class="h-11 w-16 rounded border border-slate-300"><span class="text-xs text-slate-500">Dipakai pada tombol dan elemen utama katalog.</span></div>
+                                <label class="mt-4 block text-xs font-bold text-slate-600 mb-1.5 uppercase tracking-wider" for="webHeroStyle">Gaya Hero</label>
+                                <select id="webHeroStyle" class="w-full p-2.5 border border-slate-300 rounded-lg text-sm"><option value="dark">Gelap</option><option value="brand">Warna brand</option><option value="light">Terang</option></select>
+                            </div>
+                        </div>
+
                         <hr class="border-slate-100">
 
                         <div>
@@ -466,7 +481,8 @@
             dealerName: 'AutoDealer',
             whatsapp: DEFAULT_WHATSAPP,
             heroTitle: 'Katalog Pricelist Terbaru',
-            heroSubtitle: 'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.'
+            heroSubtitle: 'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.',
+            logoUrl: '', accentColor: '#cc0000', heroStyle: 'dark'
         };
 
         const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -1509,6 +1525,25 @@
             document.getElementById('webWa').value = normalizeWhatsapp(data.whatsapp || DEFAULT_WHATSAPP).replace(/^62/, '');
             document.getElementById('webHeroTitle').value = data.heroTitle || defaultData.heroTitle;
             document.getElementById('webHeroSub').value = data.heroSubtitle || defaultData.heroSubtitle;
+            document.getElementById('webLogoUrl').value = data.logoUrl || '';
+            document.getElementById('webAccentColor').value = /^#[0-9a-f]{6}$/i.test(data.accentColor || '') ? data.accentColor : '#cc0000';
+            document.getElementById('webHeroStyle').value = ['dark', 'brand', 'light'].includes(data.heroStyle) ? data.heroStyle : 'dark';
+            const preview = document.getElementById('webLogoPreview');
+            preview.src = data.logoUrl || '';
+            preview.classList.toggle('hidden', !data.logoUrl);
+        };
+
+        const uploadWebLogo = async (event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (!file) return;
+            try {
+                if (!getConfiguredEndpoint()) throw new Error('Hubungkan GAS terlebih dahulu untuk upload logo ke Google Drive. URL logo eksternal tetap bisa ditempel manual.');
+                const uploaded = await uploadImageToDrive(file, { unitName: 'logo-brand' });
+                document.getElementById('webLogoUrl').value = uploaded.url;
+                const preview = document.getElementById('webLogoPreview'); preview.src = uploaded.url; preview.classList.remove('hidden');
+                showToast('Logo berhasil diunggah ke Google Drive. Klik Terapkan Perubahan untuk menyimpan pengaturan.', 'success');
+            } catch (err) { showToast(err.message || 'Upload logo gagal.', 'error'); }
         };
 
         const saveWebSettings = async (e) => {
@@ -1527,10 +1562,14 @@
                     dealerName: document.getElementById('webName').value.trim(),
                     whatsapp: '62' + rawWa,
                     heroTitle: document.getElementById('webHeroTitle').value.trim(),
-                    heroSubtitle: document.getElementById('webHeroSub').value.trim()
+                    heroSubtitle: document.getElementById('webHeroSub').value.trim(),
+                    logoUrl: document.getElementById('webLogoUrl').value.trim(),
+                    accentColor: document.getElementById('webAccentColor').value,
+                    heroStyle: document.getElementById('webHeroStyle').value
                 };
                 persist(units, nextData, tenorList);
-                const syncResult = await autoSyncToGas();
+                const endpoint = getConfiguredEndpoint();
+                const syncResult = endpoint ? await saveWebSettingsToGas(endpoint, nextData) : { configured: false, synced: false };
                 if (syncResult.synced) {
                     setCatalogGasNotice('');
                     showToast('Pengaturan web tersimpan & tersinkron ke GAS!');
@@ -1709,6 +1748,9 @@
                     whatsapp: remote.whatsapp ? normalizeWhatsapp(remote.whatsapp) : data.whatsapp,
                     heroTitle: remote.heroTitle || data.heroTitle,
                     heroSubtitle: (remote.heroSubtitle !== undefined && remote.heroSubtitle !== '') ? remote.heroSubtitle : data.heroSubtitle,
+                    logoUrl: remote.logoUrl !== undefined ? remote.logoUrl : data.logoUrl,
+                    accentColor: remote.accentColor || data.accentColor,
+                    heroStyle: remote.heroStyle || data.heroStyle,
                     gasSyncedAt: remote.updatedAt || new Date().toISOString()
                 };
                 const remoteUnits = remote.units.map(u => {
@@ -1761,6 +1803,9 @@
                     whatsapp: normalizeWhatsapp(data.whatsapp || DEFAULT_WHATSAPP),
                     heroTitle: data.heroTitle || defaultData.heroTitle,
                     heroSubtitle: data.heroSubtitle || defaultData.heroSubtitle,
+                    logoUrl: data.logoUrl || '',
+                    accentColor: data.accentColor || '#cc0000',
+                    heroStyle: data.heroStyle || 'dark',
                     tenors: tenorList,
                     units: units.map(normalizeUnit),
                     updatedAt: new Date().toISOString()
@@ -1774,6 +1819,36 @@
                 timeoutMs: 60000,
                 body: JSON.stringify(payload)
             });
+        };
+
+        const saveWebSettingsToGas = async (endpoint, nextData) => {
+            const token = document.getElementById('apiToken')?.value.trim() || getConfiguredToken();
+            try {
+                await fetchGasJson(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    timeoutMs: 20000,
+                    body: JSON.stringify({
+                        action: 'saveWebSettings', token: token || '',
+                        data: {
+                            dealerName: nextData.dealerName,
+                            whatsapp: nextData.whatsapp,
+                            heroTitle: nextData.heroTitle,
+                            heroSubtitle: nextData.heroSubtitle,
+                            logoUrl: nextData.logoUrl || '',
+                            accentColor: nextData.accentColor || '#cc0000',
+                            heroStyle: nextData.heroStyle || 'dark'
+                        }
+                    })
+                });
+                gasState = { status: 'connected', detail: 'Pengaturan web tersinkron', lastSyncAt: new Date().toLocaleTimeString('id-ID'), supportsHidden: true };
+                updateDashboardStats();
+                return { configured: true, synced: true };
+            } catch (err) {
+                gasState = { status: 'error', detail: err.message || 'Sinkronisasi pengaturan gagal', lastSyncAt: null };
+                updateDashboardStats();
+                return { configured: true, synced: false, error: err.message || 'Sinkronisasi gagal' };
+            }
         };
 
         const syncUnitHiddenToGas = async (unitId, nextHidden) => {

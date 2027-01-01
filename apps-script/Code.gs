@@ -247,6 +247,9 @@ function readCatalogData_(ss) {
       whatsapp: String(settings.whatsapp || '6281234567890'),
       heroTitle: String(settings.heroTitle || 'Katalog Pricelist Terbaru'),
       heroSubtitle: String(settings.heroSubtitle || ''),
+      logoUrl: String(settings.logoUrl || ''),
+      accentColor: String(settings.accentColor || '#cc0000'),
+      heroStyle: String(settings.heroStyle || 'dark'),
       tenors: parseJsonSafe_(String(settings.tenorsJson || ''), [11, 17, 23, 29, 35, 47]),
       updatedAt: String(settings.updatedAt || ''),
       units: units
@@ -396,6 +399,37 @@ function doPost(e) {
       return jsonResponse_(uploadImageToDrive_(body));
     }
 
+    if (action === 'saveWebSettings') {
+      lock.waitLock(15000);
+      lockAcquired = true;
+      var webSettings = body.data || {};
+      var webSs = SpreadsheetApp.getActiveSpreadsheet();
+      var webSheet = getOrCreateSheet_(webSs, SHEET_SETTINGS, ['key', 'value']);
+      var webRows = [
+        ['dealerName', String(webSettings.dealerName || 'AutoDealer')],
+        ['whatsapp', String(webSettings.whatsapp || '6281234567890')],
+        ['heroTitle', String(webSettings.heroTitle || 'Katalog Pricelist Terbaru')],
+        ['heroSubtitle', String(webSettings.heroSubtitle || '')],
+        ['logoUrl', String(webSettings.logoUrl || '')],
+        ['accentColor', /^#[0-9a-f]{6}$/i.test(String(webSettings.accentColor || '')) ? String(webSettings.accentColor) : '#cc0000'],
+        ['heroStyle', ['dark', 'brand', 'light'].indexOf(String(webSettings.heroStyle || 'dark')) >= 0 ? String(webSettings.heroStyle || 'dark') : 'dark'],
+        ['updatedAt', new Date().toISOString()]
+      ];
+      var webLastRow = webSheet.getLastRow();
+      var webExisting = webLastRow > 1 ? webSheet.getRange(2, 1, webLastRow - 1, 2).getValues() : [];
+      var webRowByKey = {};
+      for (var w = 0; w < webExisting.length; w++) {
+        var webKey = String(webExisting[w][0] || '').trim();
+        if (webKey) webRowByKey[webKey] = w + 2;
+      }
+      for (var s = 0; s < webRows.length; s++) {
+        var settingRow = webRows[s];
+        if (webRowByKey[settingRow[0]]) webSheet.getRange(webRowByKey[settingRow[0]], 2).setValue(settingRow[1]);
+        else webSheet.getRange(Math.max(2, webSheet.getLastRow() + 1), 1, 1, 2).setValues([settingRow]);
+      }
+      return jsonResponse_({ ok: true, updatedAt: webRows[webRows.length - 1][1], message: 'Pengaturan web tersimpan tanpa menulis ulang katalog/skema kredit.' });
+    }
+
     if (action === 'setUnitHidden') {
       lock.waitLock(15000);
       lockAcquired = true;
@@ -482,6 +516,9 @@ function doPost(e) {
       ['whatsapp', String(payload.whatsapp || '6281234567890')],
       ['heroTitle', String(payload.heroTitle || 'Katalog Pricelist Terbaru')],
       ['heroSubtitle', String(payload.heroSubtitle || '')],
+      ['logoUrl', String(payload.logoUrl || '')],
+      ['accentColor', /^#[0-9a-f]{6}$/i.test(String(payload.accentColor || '')) ? String(payload.accentColor) : '#cc0000'],
+      ['heroStyle', ['dark', 'brand', 'light'].indexOf(String(payload.heroStyle || 'dark')) >= 0 ? String(payload.heroStyle || 'dark') : 'dark'],
       ['tenorsJson', JSON.stringify(payload.tenors || [])],
       ['updatedAt', updatedAt]
     ];

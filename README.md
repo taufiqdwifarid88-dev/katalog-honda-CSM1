@@ -12,6 +12,10 @@ Aplikasi web statis untuk katalog motor Honda, pilihan varian warna, kalkulator 
 - `config.js` — Konfigurasi opsional endpoint Google Apps Script bersama untuk seluruh pengunjung.
 - `apps-script/Code.gs` — Template Google Apps Script Web App (`doGet` & `doPost`) untuk Google Sheets (kolom ke-8 `hidden` yang backward-compatible dengan sheet `Units` 7 kolom) dan upload foto ke Google Drive (`action: 'uploadImage'`).
 
+## Pengaturan Tampilan Website
+
+Menu **Pengaturan Web** menyediakan nama dealer, WhatsApp, teks hero, logo, warna aksen, dan gaya hero (`dark`, `brand`, `light`). Logo bisa ditempel sebagai URL atau diunggah ke Google Drive ketika GAS aktif. Tanpa GAS, nilai tersimpan di localStorage browser. Untuk lintas perangkat, perbarui/deploy `apps-script/Code.gs` versi terbaru; aksi `saveWebSettings` hanya mengubah sheet Settings dan tidak menulis ulang unit/skema kredit. Halaman publik desktop/mobile memakai field yang sama dan menyimpan cache lokal sebagai fallback.
+
 ## Mode Penggunaan Lokal / Offline
 
 1. Buka `index.html` langsung di browser (atau jalankan lewat static server lokal seperti Live Server / GitHub Pages).

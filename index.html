@@ -38,6 +38,12 @@
     </script>
 
     <style>
+        :root { --brand-color: #cc0000; }
+        .bg-brand { background-color: var(--brand-color) !important; }
+        .text-brand { color: var(--brand-color) !important; }
+        .border-brand { border-color: var(--brand-color) !important; }
+        .hero-brand { background-color: var(--brand-color) !important; }
+        .hero-light { background-color: #f1f5f9 !important; color: #0f172a !important; }
         body { background-color: #f8fafc; overflow-x: clip; } /* slate-50 */
         html { scroll-behavior: smooth; }
 
@@ -84,7 +90,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
                 <a href="#catalog-section" class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 shrink-0 bg-brand rounded-xl flex items-center justify-center text-white shadow-md shadow-red-200">
+                    <div id="navBrandMark" class="w-10 h-10 shrink-0 bg-brand rounded-xl flex items-center justify-center text-white shadow-md shadow-red-200 overflow-hidden">
                         <i class="fa-solid fa-motorcycle text-xl"></i>
                     </div>
                     <span id="navBrand" class="font-extrabold text-xl tracking-tight text-slate-800 truncate max-w-[210px] sm:max-w-none">Auto<span class="text-brand">Dealer</span></span>
@@ -117,7 +123,7 @@
 
         <!-- Left Column: Catalog (2/3 width on desktop) -->
         <section id="catalog-section" class="w-full min-w-0 lg:w-2/3 scroll-mt-24">
-            <div class="mb-6 sm:mb-8 rounded-2xl sm:rounded-3xl bg-slate-900 text-white p-5 sm:p-7 md:p-10 overflow-hidden relative">
+            <div id="catalogHero" class="mb-6 sm:mb-8 rounded-2xl sm:rounded-3xl bg-slate-900 text-white p-5 sm:p-7 md:p-10 overflow-hidden relative hero-dark">
                 <p class="uppercase tracking-[.22em] text-xs font-bold text-red-300 mb-3">Temukan Honda favoritmu</p>
                 <h1 id="heroTitle" class="text-2xl md:text-3xl font-extrabold text-white tracking-tight leading-tight">Katalog Pricelist Terbaru</h1>
                 <p id="heroSubtitle" class="text-slate-300 mt-2 text-sm md:text-base">Pilih kendaraan impian Anda dan lihat pilihan warna serta skema cicilannya.</p>
@@ -361,7 +367,8 @@
             dealerName: 'AutoDealer',
             whatsapp: DEFAULT_WHATSAPP,
             heroTitle: 'Katalog Pricelist Terbaru',
-            heroSubtitle: 'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.'
+            heroSubtitle: 'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.',
+            logoUrl: '', accentColor: '#cc0000', heroStyle: 'dark'
         };
 
         const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -618,6 +625,20 @@
 
             document.getElementById('heroTitle').textContent = data.heroTitle || defaults.heroTitle;
             document.getElementById('heroSubtitle').textContent = data.heroSubtitle || defaults.heroSubtitle;
+
+            const logoUrl = String(data.logoUrl || '').trim();
+            const brandMark = document.getElementById('navBrandMark');
+            brandMark.innerHTML = logoUrl ? `<img src="${escapeHtml(sanitizeImageUrl(logoUrl))}" alt="Logo ${escapeHtml(dealerName)}" onerror="applyDriveImageFallback(this)" class="w-full h-full object-contain bg-white p-1">` : '<i class="fa-solid fa-motorcycle text-xl"></i>';
+            const accent = /^#[0-9a-f]{6}$/i.test(data.accentColor || '') ? data.accentColor : '#cc0000';
+            document.documentElement.style.setProperty('--brand-color', accent);
+            const hero = document.getElementById('catalogHero');
+            hero.classList.toggle('hero-brand', data.heroStyle === 'brand');
+            hero.classList.toggle('hero-light', data.heroStyle === 'light');
+            hero.classList.toggle('hero-dark', !['brand', 'light'].includes(data.heroStyle));
+            document.getElementById('heroTitle').classList.toggle('text-slate-900', data.heroStyle === 'light');
+            document.getElementById('heroTitle').classList.toggle('text-white', data.heroStyle !== 'light');
+            document.getElementById('heroSubtitle').classList.toggle('text-slate-600', data.heroStyle === 'light');
+            document.getElementById('heroSubtitle').classList.toggle('text-slate-300', data.heroStyle !== 'light');
 
             const navBrand = document.getElementById('navBrand');
             if (dealerName === 'AutoDealer') {
@@ -1273,6 +1294,9 @@
                     whatsapp: remote.whatsapp ? normalizeWhatsapp(remote.whatsapp) : data.whatsapp,
                     heroTitle: remote.heroTitle || data.heroTitle,
                     heroSubtitle: (remote.heroSubtitle !== undefined && remote.heroSubtitle !== '') ? remote.heroSubtitle : data.heroSubtitle,
+                    logoUrl: remote.logoUrl !== undefined ? remote.logoUrl : data.logoUrl,
+                    accentColor: remote.accentColor || data.accentColor,
+                    heroStyle: remote.heroStyle || data.heroStyle,
                     tenors: Array.isArray(remote.tenors) && remote.tenors.length ? remote.tenors : data.tenors,
                     units: remote.units.map(u => {
                         if (!remoteHasHiddenField && localHiddenById.has(Number(u?.id))) {
