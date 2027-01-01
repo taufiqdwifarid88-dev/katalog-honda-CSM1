@@ -7,6 +7,8 @@
     <meta http-equiv="Pragma" content="no-cache">
     <meta http-equiv="Expires" content="0">
     <title>Pricelist & Simulasi Kredit Resmi</title>
+    <link rel="icon" type="image/png" sizes="64x64" href="./assets/favicon-cahaya-sakti-motor.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -90,10 +92,10 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16 items-center">
                 <a href="#catalog-section" class="flex items-center gap-3 min-w-0">
-                    <div id="navBrandMark" class="w-10 h-10 shrink-0 bg-brand rounded-xl flex items-center justify-center text-white shadow-md shadow-red-200 overflow-hidden">
-                        <i class="fa-solid fa-motorcycle text-xl"></i>
+                    <div id="navBrandMark" class="h-10 sm:h-11 md:h-12 w-auto max-w-[235px] sm:max-w-[300px] shrink-0 flex items-center justify-center overflow-hidden">
+                        <img src="./assets/logo-cahaya-sakti-motor.png" alt="Logo Cahaya Sakti Motor" class="h-full w-auto max-w-full object-contain">
                     </div>
-                    <span id="navBrand" class="font-extrabold text-xl tracking-tight text-slate-800 truncate max-w-[210px] sm:max-w-none">Auto<span class="text-brand">Dealer</span></span>
+                    <span id="navBrand" class="sr-only font-extrabold text-xl tracking-tight text-slate-800 truncate max-w-[160px] sm:max-w-none">Auto<span class="text-brand">Dealer</span></span>
                 </a>
                 <div class="hidden md:flex items-center gap-6">
                     <a href="#catalog-section" class="text-sm font-semibold text-gray-600 hover:text-brand transition-colors">Katalog</a>
@@ -253,9 +255,12 @@
     <!-- Contact / Footer Section (#wa) -->
     <footer id="wa" class="border-t border-slate-200 bg-white mt-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div class="min-w-0">
-                <h3 id="footerDealerName" class="text-base font-extrabold text-slate-900">AutoDealer</h3>
-                <p id="footerWaLabel" class="text-xs text-slate-500 mt-1">Konsultasi kredit &amp; pemesanan unit via WhatsApp</p>
+            <div class="min-w-0 flex flex-col gap-2">
+                <img id="footerBrandLogo" src="./assets/logo-cahaya-sakti-motor.png" alt="Logo Cahaya Sakti Motor" onerror="handleBrandLogoError(this)" class="self-start h-9 sm:h-10 w-auto max-w-[220px] object-contain object-left">
+                <div>
+                    <h3 id="footerDealerName" class="text-base font-extrabold text-slate-900">AutoDealer</h3>
+                    <p id="footerWaLabel" class="text-xs text-slate-500 mt-1">Konsultasi kredit &amp; pemesanan unit via WhatsApp</p>
+                </div>
             </div>
             <div class="w-full sm:w-auto flex flex-wrap items-center gap-3">
                 <a id="footerWaBtn" href="#" target="_blank" rel="noopener noreferrer" class="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 bg-[#25D366] hover:bg-green-600 text-white text-sm font-bold px-5 py-2.5 rounded-xl transition-colors shadow-sm">
@@ -360,6 +365,7 @@
             { id: 6, name: "Honda ADV 160", price: 36200000, img: "https://placehold.co/400x300/f8fafc/cc0000?text=ADV+160&font=montserrat" }
         ];
         const workbookUnits = window.HONDA_CREDIT_SEED || legacyDefaults;
+        const DEFAULT_LOGO_URL = './assets/logo-cahaya-sakti-motor.png';
         const defaults = {
             units: workbookUnits,
             tenors: [...new Set(workbookUnits.flatMap(v => (v.downPayments || []).flatMap(r => Object.keys(r.payments || {}).map(Number))))].sort((a, b) => a - b),
@@ -368,7 +374,7 @@
             whatsapp: DEFAULT_WHATSAPP,
             heroTitle: 'Katalog Pricelist Terbaru',
             heroSubtitle: 'Pilih kendaraan impian Anda dan gunakan kalkulator untuk melihat estimasi angsuran bulanan.',
-            logoUrl: '', accentColor: '#cc0000', heroStyle: 'dark'
+            logoUrl: DEFAULT_LOGO_URL, accentColor: '#cc0000', heroStyle: 'dark'
         };
 
         const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -451,6 +457,23 @@
             if (fallback && fallback !== currentSrc) {
                 imgEl.dataset.driveFallbackTried = '1';
                 imgEl.src = fallback;
+            }
+        };
+
+        window.handleBrandLogoError = (imgEl) => {
+            if (!imgEl) return;
+            const currentSrc = imgEl.getAttribute('src') || imgEl.src || '';
+            if (imgEl.dataset.driveFallbackTried !== '1') {
+                const driveFallback = getDriveFallbackUrl(currentSrc);
+                if (driveFallback && driveFallback !== currentSrc) {
+                    imgEl.dataset.driveFallbackTried = '1';
+                    imgEl.src = driveFallback;
+                    return;
+                }
+            }
+            if (imgEl.dataset.defaultLogoFallbackTried !== '1' && currentSrc !== DEFAULT_LOGO_URL) {
+                imgEl.dataset.defaultLogoFallbackTried = '1';
+                imgEl.src = DEFAULT_LOGO_URL;
             }
         };
 
@@ -626,9 +649,27 @@
             document.getElementById('heroTitle').textContent = data.heroTitle || defaults.heroTitle;
             document.getElementById('heroSubtitle').textContent = data.heroSubtitle || defaults.heroSubtitle;
 
-            const logoUrl = String(data.logoUrl || '').trim();
+            const rawLogoUrl = String(data.logoUrl || '').trim();
+            const resolvedLogoUrl = rawLogoUrl || DEFAULT_LOGO_URL;
+            const safeLogoUrl = sanitizeImageUrl(resolvedLogoUrl);
+            const isDefaultLogo = resolvedLogoUrl === DEFAULT_LOGO_URL;
+            const isDefaultOrCsmName = dealerName === 'AutoDealer' || /^cahaya\s*sakti\s*motor(\s*group)?$/i.test(dealerName);
+            const logoAlt = `Logo ${dealerName === 'AutoDealer' && isDefaultLogo ? 'Cahaya Sakti Motor' : dealerName}`;
+
             const brandMark = document.getElementById('navBrandMark');
-            brandMark.innerHTML = logoUrl ? `<img src="${escapeHtml(sanitizeImageUrl(logoUrl))}" alt="Logo ${escapeHtml(dealerName)}" onerror="applyDriveImageFallback(this)" class="w-full h-full object-contain bg-white p-1">` : '<i class="fa-solid fa-motorcycle text-xl"></i>';
+            brandMark.className = isDefaultLogo
+                ? 'h-10 sm:h-11 md:h-12 w-auto max-w-[235px] sm:max-w-[300px] shrink-0 flex items-center justify-center overflow-hidden'
+                : 'h-10 sm:h-11 w-auto max-w-[170px] sm:max-w-[220px] shrink-0 rounded-lg flex items-center justify-center overflow-hidden';
+            brandMark.innerHTML = `<img src="${escapeHtml(safeLogoUrl)}" alt="${escapeHtml(logoAlt)}" onerror="handleBrandLogoError(this)" class="h-full w-auto max-w-full object-contain">`;
+
+            const footerLogo = document.getElementById('footerBrandLogo');
+            if (footerLogo) {
+                footerLogo.dataset.driveFallbackTried = '';
+                footerLogo.dataset.defaultLogoFallbackTried = '';
+                footerLogo.alt = logoAlt;
+                footerLogo.src = safeLogoUrl;
+            }
+
             const accent = /^#[0-9a-f]{6}$/i.test(data.accentColor || '') ? data.accentColor : '#cc0000';
             document.documentElement.style.setProperty('--brand-color', accent);
             const hero = document.getElementById('catalogHero');
@@ -645,6 +686,13 @@
                 navBrand.innerHTML = 'Auto<span class="text-brand">Dealer</span>';
             } else {
                 navBrand.textContent = dealerName;
+            }
+            if (isDefaultLogo && isDefaultOrCsmName) {
+                navBrand.className = 'sr-only';
+            } else if (isDefaultLogo) {
+                navBrand.className = 'hidden sm:inline font-bold text-sm lg:text-base tracking-tight text-slate-700 border-l border-slate-200 pl-3 truncate max-w-[200px] lg:max-w-none';
+            } else {
+                navBrand.className = 'font-extrabold text-lg sm:text-xl tracking-tight text-slate-800 truncate max-w-[160px] sm:max-w-none';
             }
             document.title = `${dealerName} | Katalog Motor Honda`;
 
@@ -1294,7 +1342,9 @@
                     whatsapp: remote.whatsapp ? normalizeWhatsapp(remote.whatsapp) : data.whatsapp,
                     heroTitle: remote.heroTitle || data.heroTitle,
                     heroSubtitle: (remote.heroSubtitle !== undefined && remote.heroSubtitle !== '') ? remote.heroSubtitle : data.heroSubtitle,
-                    logoUrl: remote.logoUrl !== undefined ? remote.logoUrl : data.logoUrl,
+                    logoUrl: remote.logoUrl !== undefined
+                        ? (String(remote.logoUrl || '').trim() || DEFAULT_LOGO_URL)
+                        : (String(data.logoUrl || '').trim() || DEFAULT_LOGO_URL),
                     accentColor: remote.accentColor || data.accentColor,
                     heroStyle: remote.heroStyle || data.heroStyle,
                     tenors: Array.isArray(remote.tenors) && remote.tenors.length ? remote.tenors : data.tenors,
